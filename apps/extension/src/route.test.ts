@@ -58,6 +58,13 @@ describe("Tabs", () => {
     expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
   });
 
+  it("drops an unused let-through once the tab goes elsewhere", () => {
+    const tabs = new Tabs();
+    tabs.letThrough(1);
+    tabs.committed(1, "https://www.google.com/");
+    expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
+  });
+
   it("checks a prerendered feed when it is shown, even after the worker slept", () => {
     const tabs = new Tabs();
     tabs.committed(1, "https://www.google.com/");

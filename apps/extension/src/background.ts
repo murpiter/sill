@@ -5,11 +5,15 @@ const store = new IdbStore();
 const page = chrome.runtime.getURL("threshold.html");
 
 // The worker sleeps when idle; tab state lives in session storage, which outlives it but not the browser.
-const tabs = chrome.storage.session.get("tabs").then(({ tabs }) => new Tabs(tabs as Partial<TabsState> | undefined));
+const tabs = chrome.storage.session
+  .get("tabs")
+  .then(({ tabs }) => new Tabs(tabs as Partial<TabsState> | undefined))
+  .catch(() => new Tabs());
+
 async function update<T>(change: (t: Tabs) => T): Promise<T> {
   const t = await tabs;
   const result = change(t);
-  await chrome.storage.session.set({ tabs: t.snapshot() });
+  chrome.storage.session.set({ tabs: t.snapshot() }).catch(() => undefined);
   return result;
 }
 
@@ -39,9 +43,10 @@ chrome.tabs.onUpdated.addListener((tabId, { url }) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => void update((t) => t.forget(tabId)));
 
-chrome.runtime.onMessage.addListener((message: unknown, sender) => {
-  const to = proceedAddress(message);
+// The Threshold page asks before it replaces itself with the feed, so Back never returns to it.
+chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   const tabId = sender.tab?.id;
-  if (sender.id !== chrome.runtime.id || !to || tabId === undefined) return;
-  void update((t) => t.letThrough(tabId)).then(() => chrome.tabs.update(tabId, { url: to }));
+  if (sender.id !== chrome.runtime.id || !proceedAddress(message) || tabId === undefined) return;
+  void update((t) => t.letThrough(tabId)).finally(() => respond(true));
+  return true;
 });

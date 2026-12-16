@@ -12,7 +12,11 @@ const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing");
 
 const target = returnAddress(location.search);
-const proceed = () => void chrome.runtime.sendMessage({ proceed: target?.to });
+const proceed = () => {
+  if (!target) return;
+  const go = () => location.replace(target.to);
+  chrome.runtime.sendMessage({ proceed: target.to }).then(go, go);
+};
 
 createRoot(root).render(
   <StrictMode>

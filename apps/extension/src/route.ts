@@ -70,7 +70,9 @@ export class Tabs {
   }
 
   committed(tabId: number, address: string) {
-    this.s.where[tabId] = feedOf(address);
+    const feed = feedOf(address);
+    this.s.where[tabId] = feed;
+    if (!feed) this.s.letThrough = this.s.letThrough.filter((id) => id !== tabId);
   }
 
   letThrough(tabId: number) {
