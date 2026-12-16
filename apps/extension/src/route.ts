@@ -14,27 +14,33 @@ export function returnAddress(search: string): { to: string; feed: FeedId } | nu
   return feed ? { to, feed } : null;
 }
 
+export type Where = Record<number, FeedId | null>;
+
 /**
- * Remembers which feed each tab is in, so only entering a feed is checked: moving around inside it is not,
- * and a tab the Threshold just let through is not sent back.
+ * The feed each tab's current page belongs to, so that only entering a feed is checked
+ * and moving around inside the feed a tab is already in is not.
  */
 export class Tabs {
-  private feeds = new Map<number, FeedId | null>();
+  private where: Map<number, FeedId | null>;
 
-  /** Whether arriving at `address` in this tab needs a check, recording where the tab now is. */
-  entering(tabId: number, address: string): boolean {
-    const feed = feedOf(address);
-    const before = this.feeds.get(tabId) ?? null;
-    this.feeds.set(tabId, feed);
-    return feed !== null && feed !== before;
+  constructor(saved: Where = {}) {
+    this.where = new Map(Object.entries(saved).map(([id, feed]) => [Number(id), feed]));
   }
 
-  /** Lets the tab into the feed of `address` without another check. */
-  letThrough(tabId: number, address: string) {
-    this.feeds.set(tabId, feedOf(address));
+  entering(tabId: number, address: string): boolean {
+    const feed = feedOf(address);
+    return feed !== null && feed !== (this.where.get(tabId) ?? null);
+  }
+
+  committed(tabId: number, address: string) {
+    this.where.set(tabId, feedOf(address));
   }
 
   forget(tabId: number) {
-    this.feeds.delete(tabId);
+    this.where.delete(tabId);
+  }
+
+  snapshot(): Where {
+    return Object.fromEntries(this.where);
   }
 }

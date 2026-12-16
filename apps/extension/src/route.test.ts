@@ -31,22 +31,28 @@ describe("returnAddress", () => {
 });
 
 describe("Tabs", () => {
-  it("checks only on entering a feed", () => {
+  it("checks entering a feed from anywhere else, but not moving inside it", () => {
     const tabs = new Tabs();
     expect(tabs.entering(1, "https://www.youtube.com/")).toBe(true);
-    expect(tabs.entering(1, "https://www.youtube.com/shorts/x")).toBe(false);
+    tabs.committed(1, "https://www.youtube.com/");
+    expect(tabs.entering(1, "https://m.youtube.com/shorts/x")).toBe(false);
     expect(tabs.entering(1, "https://www.tiktok.com/")).toBe(true);
-    expect(tabs.entering(1, `${page}?to=x`)).toBe(false);
-    expect(tabs.entering(1, "https://www.tiktok.com/")).toBe(true);
-    expect(tabs.entering(2, "https://www.tiktok.com/")).toBe(true);
+    expect(tabs.entering(2, "https://www.youtube.com/")).toBe(true);
   });
 
-  it("does not send a tab back once the Threshold lets it through", () => {
+  it("checks again after the tab has left the feed", () => {
     const tabs = new Tabs();
-    tabs.entering(1, `${page}?to=x`);
-    tabs.letThrough(1, "https://www.youtube.com/");
-    expect(tabs.entering(1, "https://www.youtube.com/")).toBe(false);
-    tabs.forget(1);
+    tabs.committed(1, "https://www.youtube.com/");
+    tabs.committed(1, "https://www.google.com/");
     expect(tabs.entering(1, "https://www.youtube.com/")).toBe(true);
+  });
+
+  it("survives the worker sleeping through its snapshot", () => {
+    const tabs = new Tabs();
+    tabs.committed(1, "https://www.instagram.com/");
+    const woken = new Tabs(tabs.snapshot());
+    expect(woken.entering(1, "https://www.instagram.com/reels/")).toBe(false);
+    woken.forget(1);
+    expect(woken.entering(1, "https://www.instagram.com/")).toBe(true);
   });
 });

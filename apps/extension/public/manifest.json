@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "A gentle pause before Instagram, YouTube and TikTok.",
   "permissions": [
-    "webNavigation"
+    "webNavigation",
+    "storage"
   ],
   "host_permissions": [
     "https://*.instagram.com/*",

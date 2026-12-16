@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, readSoon, type Decision, type FeedId, type LocalStore } from "@sill/core";
+import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, soon, type Decision, type FeedId, type LocalStore } from "@sill/core";
 import { RECENT_SCENES, pickScene, season, timeOfDay } from "@sill/scenes";
 import { SCENES, type Scene } from "./scenes";
 
@@ -18,7 +18,7 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     started.current = true;
     void (async () => {
       const now = Date.now();
-      const [events, history] = await Promise.all([readSoon(store.list(lookbackStart(now, settings))), readSoon(store.getSceneHistory())]);
+      const [events, history] = await Promise.all([soon(store.list(lookbackStart(now, settings))), soon(store.getSceneHistory())]);
       const d = decide(events ?? [], feed, now, settings);
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");
@@ -52,7 +52,7 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     if (phase !== "ready" || opening.current) return;
     opening.current = true;
     const at = Date.now();
-    await store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) }).catch(() => undefined);
+    await soon(store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) }));
     setPhase("opened");
   };
 
