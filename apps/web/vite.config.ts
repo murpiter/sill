@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vitest/config";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 const CSP = "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'";
@@ -13,5 +13,4 @@ const csp: Plugin = {
 export default defineConfig({
   plugins: [react(), csp],
   build: { assetsInlineLimit: 0 },
-  test: { environment: "jsdom", setupFiles: ["src/test-setup.ts"] },
 });

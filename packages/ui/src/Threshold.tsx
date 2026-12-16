@@ -1,9 +1,25 @@
+import { useEffect, useRef } from "react";
 import type { FeedId, LocalStore } from "@sill/core";
 import { SceneCanvas } from "./SceneCanvas";
 import { useThreshold } from "./useThreshold";
 
-export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) {
+interface Props {
+  feed: FeedId;
+  store: LocalStore;
+  /** Called once the feed may open: a pass is active or the person chose to open it. */
+  onProceed?: () => void;
+}
+
+export function Threshold({ feed, store, onProceed }: Props) {
   const { scene, decision, phase, left, total, passMinutes, changeMind, openAnyway } = useThreshold(feed, store);
+  const proceeded = useRef(false);
+
+  useEffect(() => {
+    if ((phase === "allowed" || phase === "opened") && !proceeded.current) {
+      proceeded.current = true;
+      onProceed?.();
+    }
+  }, [phase, onProceed]);
 
   if (phase === "loading") return <main className="threshold" aria-busy="true" />;
   if (phase === "allowed") {

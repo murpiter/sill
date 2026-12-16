@@ -9,8 +9,9 @@ shows a small ink-wash scene for ~10 seconds, and lets you change your mind with
 | --- | --- |
 | `packages/core` | Threshold and Wave rules; local event store. No network. |
 | `packages/scenes` | Scene catalog and picker (time of day, season, rotation). |
+| `packages/ui` | Threshold screen and living scenes (React), shared by the apps. |
 | `apps/web` | Web app (Vite + React + TypeScript). |
-| `apps/extension` | Browser extension, Manifest V3 (next step). |
+| `apps/extension` | Browser extension, Manifest V3: the Threshold before Instagram, YouTube and TikTok. |
 | `apps/api` | FastAPI: serves scene packs. Never receives anything about a person. |
 | `content` | Scenes and small worlds as data. |
 

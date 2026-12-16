@@ -1,4 +1,7 @@
 import type { Layer, SceneMeta } from "@sill/scenes";
+import crowWindow from "./art/crow-window.jpg";
+import sillTea from "./art/sill-tea.jpg";
+import stream from "./art/stream.jpg";
 
 export interface Scene extends SceneMeta {
   image: string;
@@ -13,7 +16,7 @@ export const SCENES: readonly [Scene, ...Scene[]] = [
     id: "crow-snow-window",
     kind: "window",
     seasons: ["winter"],
-    image: "/art/crow-window.jpg",
+    image: crowWindow,
     alt: "A round crow in a red scarf on a snowy branch outside a warm window",
     line: "The feed will still be there. The snow won’t fall like this again.",
     after: "Good choice. The crow nods and settles back on its branch.",
@@ -26,7 +29,7 @@ export const SCENES: readonly [Scene, ...Scene[]] = [
   {
     id: "drop-tea-sill",
     kind: "ritual",
-    image: "/art/sill-tea.jpg",
+    image: sillTea,
     alt: "A little ink spirit on a windowsill beside steaming tea and a red apple",
     line: "Tea is still warm. Want to hold the cup for a moment?",
     after: "Good choice. The cup is yours as long as you like.",
@@ -40,7 +43,7 @@ export const SCENES: readonly [Scene, ...Scene[]] = [
   {
     id: "stream-lantern",
     kind: "story",
-    image: "/art/stream.jpg",
+    image: stream,
     alt: "A quiet misty stream with a small lantern glowing on a mossy stone",
     line: "Somewhere a stream keeps going without anyone watching it.",
     after: "Good choice. The lantern keeps glowing.",

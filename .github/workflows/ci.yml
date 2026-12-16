@@ -23,7 +23,7 @@ jobs:
       - run: pnpm exec eslint .
       - run: pnpm -r typecheck
       - run: pnpm -r test
-      - run: pnpm --filter @sill/web build
+      - run: pnpm --filter @sill/web --filter @sill/extension build
       - name: Built page keeps its CSP and inlines no assets
         run: grep -q 'http-equiv="Content-Security-Policy"' apps/web/dist/index.html && ! grep -q 'url(data:' apps/web/dist/assets/*.css
   api:

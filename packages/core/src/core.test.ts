@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS as s, decide, isFeed, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
+import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
 
 const MIN = 60_000;
 const attempt = (at: number): SillEvent => ({ type: "attempt", feed: "tiktok", at });
@@ -9,6 +9,16 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings()).toEqual(s);
     expect(normalizeSettings({ pauseSeconds: 1, passMinutes: 1e9 })).toMatchObject({ pauseSeconds: 6, passMinutes: 120 });
     expect(normalizeSettings({ pauseSeconds: Number.NaN }).pauseSeconds).toBe(10);
+  });
+});
+
+describe("feedOf", () => {
+  it("recognises the feeds and their subdomains over https only", () => {
+    expect(feedOf("https://www.instagram.com/reels/")).toBe("instagram");
+    expect(feedOf("https://m.youtube.com/")).toBe("youtube");
+    expect(feedOf("https://tiktok.com")).toBe("tiktok");
+    for (const bad of ["http://youtube.com/", "https://youtube.com.evil.example/", "https://notyoutube.com/", "javascript:alert(1)//youtube.com", "youtube.com", ""])
+      expect(feedOf(bad)).toBeNull();
   });
 });
 
