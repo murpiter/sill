@@ -7,9 +7,9 @@ shows a small ink-wash scene for ~10 seconds, and lets you change your mind with
 
 | Path | What |
 | --- | --- |
-| `packages/core` | Threshold, Wave and summary logic; local event store. No network. |
+| `packages/core` | Threshold and Wave rules; local event store. No network. |
 | `packages/scenes` | Scene catalog and picker (time of day, season, rotation). |
-| `apps/web` | PWA (Vite + React + TypeScript). |
+| `apps/web` | Web app (Vite + React + TypeScript). |
 | `apps/extension` | Browser extension, Manifest V3 (next step). |
 | `apps/api` | FastAPI: serves scene packs. Never receives anything about a person. |
 | `content` | Scenes and small worlds as data. |

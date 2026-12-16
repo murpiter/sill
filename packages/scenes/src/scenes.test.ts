@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { pickScene, season, timeOfDay, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
-  { id: "snow-crow", kind: "window", seasons: ["winter"] },
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
+  { id: "snow-crow", kind: "window", seasons: ["winter"] },
   { id: "fox-tea", kind: "story" },
-  { id: "warm-apple", kind: "ritual", times: ["dusk", "night"] },
   { id: "morning-steam", kind: "ritual", times: ["dawn"] },
+  { id: "warm-apple", kind: "ritual", times: ["dusk", "night"] },
 ];
 const ctx = { time: "dusk" as const, season: "winter" as const, random: () => 0 };
 const at = (h: number) => timeOfDay(new Date(2026, 11, 16, h));

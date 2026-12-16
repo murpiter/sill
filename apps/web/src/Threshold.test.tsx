@@ -78,4 +78,14 @@ describe("Threshold", () => {
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(await screen.findByRole("button", { name: /changed my mind/i })).toBeTruthy();
   });
+
+  it("keeps the scene history when reading it fails", async () => {
+    const store = new MemoryStore();
+    await store.setSceneHistory(["a", "b"]);
+    const read = store.getSceneHistory.bind(store);
+    store.getSceneHistory = () => Promise.reject(new Error("broken"));
+    render(<Threshold feed="tiktok" store={store} />);
+    await screen.findByRole("button", { name: /changed my mind/i });
+    expect(await read()).toEqual(["a", "b"]);
+  });
 });

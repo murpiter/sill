@@ -5,8 +5,12 @@ import { SCENES, type Scene } from "./scenes";
 
 const READ_TIMEOUT_MS = 500;
 
-const orTimeout = <T,>(p: Promise<T>, fallback: T) =>
-  Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), READ_TIMEOUT_MS))]);
+/** Resolves to null if the read fails or takes too long. */
+function read<T>(p: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((r) => (timer = setTimeout(() => r(null), READ_TIMEOUT_MS)));
+  return Promise.race([p.catch(() => null), timeout]).finally(() => clearTimeout(timer));
+}
 
 export type Phase = "loading" | "allowed" | "pausing" | "ready" | "changed" | "opened";
 
@@ -23,21 +27,18 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     started.current = true;
     void (async () => {
       const now = Date.now();
-      const [events, history] = await Promise.all([
-        orTimeout(store.list(lookbackStart(now, settings)), []),
-        orTimeout(store.getSceneHistory(), []),
-      ]);
-      const d = decide(events, feed, now, settings);
+      const [events, history] = await Promise.all([read(store.list(lookbackStart(now, settings))), read(store.getSceneHistory())]);
+      const d = decide(events ?? [], feed, now, settings);
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");
 
       const date = new Date(now);
-      const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history, random: Math.random }) ?? SCENES[0];
+      const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history: history ?? [], random: Math.random }) ?? SCENES[0];
       setScene(next);
       setLeft(d.seconds);
       setPhase("pausing");
       store.append({ type: "attempt", feed, at: now }).catch(() => undefined);
-      store.setSceneHistory([...history, next.id].slice(-RECENT_SCENES)).catch(() => undefined);
+      if (history) store.setSceneHistory([...history, next.id].slice(-RECENT_SCENES)).catch(() => undefined);
     })();
   }, [feed, store]);
 
