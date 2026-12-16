@@ -7,7 +7,10 @@ import { Program } from "./Program";
 const DAY = 86_400_000;
 
 describe("Program", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("starts on day one and marks the day done once", async () => {
     const store = new MemoryStore();
@@ -26,7 +29,7 @@ describe("Program", () => {
     await store.append({ type: "day_done", at: now - 5 * DAY });
     render(<Program store={store} />);
     expect(await screen.findByText("Day 3")).toBeTruthy();
-    expect(screen.getByRole("list", { name: "2 of 30 days done" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "2 of 30 days done" })).toBeTruthy();
   });
 
   it("still marks the day when storage fails", async () => {
@@ -35,7 +38,7 @@ describe("Program", () => {
     render(<Program store={broken} />);
     expect(await screen.findByText("Day 1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Done for today" }));
-    expect(await screen.findByRole("list", { name: "1 of 30 days done" })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "1 of 30 days done" })).toBeTruthy();
   });
 
   it("moves on when the page comes back on a new day", async () => {
@@ -47,6 +50,19 @@ describe("Program", () => {
     vi.setSystemTime(Date.now() + DAY);
     document.dispatchEvent(new Event("visibilitychange"));
     expect(await screen.findByText("Day 2")).toBeTruthy();
-    vi.useRealTimers();
+  });
+
+  it("keeps a marked day when a read finishes after it", async () => {
+    const store = new MemoryStore();
+    render(<Program store={store} />);
+    const button = await screen.findByRole("button", { name: "Done for today" });
+    let answer: (e: []) => void = () => undefined;
+    store.list = () => new Promise((r) => (answer = r));
+    document.dispatchEvent(new Event("visibilitychange"));
+    fireEvent.click(button);
+    answer([]);
+    expect(await screen.findByRole("img", { name: "1 of 30 days done" })).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByRole("img", { name: "1 of 30 days done" })).toBeTruthy();
   });
 });

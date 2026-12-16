@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PROGRAM_DAYS, programState, soon, type LocalStore, type SillEvent } from "@sill/core";
 import { PROGRAM } from "./program-days";
 
 /** Thirty days of one practice and one small thing; days done fill in, missed days cost nothing. */
 export function Program({ store }: { store: LocalStore }) {
-  const [events, setEvents] = useState<SillEvent[]>();
+  const [stored, setStored] = useState<SillEvent[]>();
+  /** Days marked on this page; kept apart so a slow or failed read never takes them back. */
+  const [marked, setMarked] = useState<SillEvent[]>([]);
   const [now, setNow] = useState(Date.now);
+  const heading = useRef<HTMLParagraphElement>(null);
 
   const load = useCallback(async () => {
     const loaded = await soon(store.list(0));
     setNow(Date.now());
-    setEvents((prev) => loaded ?? prev ?? []);
+    setStored((prev) => loaded ?? prev ?? []);
   }, [store]);
 
   useEffect(() => {
@@ -22,24 +25,31 @@ export function Program({ store }: { store: LocalStore }) {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [load]);
 
-  if (!events) return <main className="threshold" aria-busy="true" />;
-  const state = programState(events, now);
+  useEffect(() => {
+    const midnight = new Date(now).setHours(24, 0, 0, 0);
+    const t = setTimeout(() => void load(), midnight - now + 1000);
+    return () => clearTimeout(t);
+  }, [now, load]);
+
+  if (!stored) return <main className="threshold" aria-busy="true" />;
+  const state = programState([...stored, ...marked], now);
   const today = PROGRAM[state.day - 1];
 
   const finish = () => {
     const done: SillEvent = { type: "day_done", at: Date.now() };
     setNow(done.at);
-    setEvents((prev) => [...(prev ?? []), done]);
+    setMarked((prev) => [...prev, done]);
     store.append(done).catch(() => undefined);
+    heading.current?.focus();
   };
 
   return (
     <main className="threshold program">
       <section className="panel">
-        <p className="line">{state.finished ? "Thirty days, done" : `Day ${state.day}`}</p>
-        <ol className="path" aria-label={`${state.done} of ${PROGRAM_DAYS} days done`}>
+        <p className="line" ref={heading} tabIndex={-1}>{state.finished ? "Thirty days, done" : `Day ${state.day}`}</p>
+        <ol className="path" role="img" aria-label={`${state.done} of ${PROGRAM_DAYS} days done`}>
           {Array.from({ length: PROGRAM_DAYS }, (_, i) => (
-            <li key={i} className={i < state.done ? "done" : i === state.done ? "today" : ""} />
+            <li key={i} aria-hidden="true" className={i < state.done ? "done" : i === state.done && !state.doneToday ? "today" : ""} />
           ))}
         </ol>
         <p className="sub">Missed days don’t erase anything. We just carry on from where you are.</p>

@@ -13,6 +13,9 @@ export interface Scene extends SceneMeta {
   focus?: number;
 }
 
+/** What a canvas needs to paint a scene. */
+export type Painting = Pick<Scene, "image" | "alt" | "layers" | "focus">;
+
 export const SCENES: readonly [Scene, ...Scene[]] = [
   {
     id: "crow-snow-window",

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createStage, timeOfDay } from "@sill/scenes";
-import type { Scene } from "./scenes";
+import type { Painting } from "./scenes";
 
 interface Props {
-  scene: Scene;
+  scene: Painting;
   /** `performance.now()` the layers' clock counts from; defaults to when the painting loads. */
   since?: number;
 }
