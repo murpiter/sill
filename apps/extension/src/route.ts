@@ -29,6 +29,9 @@ export interface TabsState {
   letThrough: number[];
 }
 
+const without = <T,>(r: Record<number, T>, tabId: number) =>
+  Object.fromEntries(Object.entries(r).filter(([id]) => Number(id) !== tabId));
+
 const empty = (): TabsState => ({ where: {}, prerendered: {}, letThrough: [] });
 
 /**
@@ -62,7 +65,7 @@ export class Tabs {
   updated(tabId: number, address: string): boolean {
     const feed = feedOf(address);
     if (!feed || this.s.prerendered[tabId] !== feed) return false;
-    this.s.prerendered = Object.fromEntries(Object.entries(this.s.prerendered).filter(([id]) => Number(id) !== tabId));
+    this.s.prerendered = without(this.s.prerendered, tabId);
     const entering = this.entering(tabId, feed);
     this.s.where[tabId] = feed;
     return entering;
@@ -73,7 +76,7 @@ export class Tabs {
     const feed = feedOf(address);
     const go = this.entering(tabId, feed);
     this.s.where[tabId] = feed;
-    this.s.prerendered = Object.fromEntries(Object.entries(this.s.prerendered).filter(([id]) => Number(id) !== tabId));
+    this.s.prerendered = without(this.s.prerendered, tabId);
     if (!feed) this.s.letThrough = this.s.letThrough.filter((id) => id !== tabId);
     return go;
   }
@@ -83,8 +86,7 @@ export class Tabs {
   }
 
   forget(tabId: number) {
-    const keep = <T,>(r: Record<number, T>) => Object.fromEntries(Object.entries(r).filter(([id]) => Number(id) !== tabId));
-    this.s = { where: keep(this.s.where), prerendered: keep(this.s.prerendered), letThrough: this.s.letThrough.filter((id) => id !== tabId) };
+    this.s = { where: without(this.s.where, tabId), prerendered: without(this.s.prerendered, tabId), letThrough: this.s.letThrough.filter((id) => id !== tabId) };
   }
 
   snapshot(): TabsState {

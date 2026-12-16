@@ -3,6 +3,7 @@
   "name": "Sill",
   "version": "0.1.0",
   "description": "A gentle pause before Instagram, YouTube and TikTok.",
+  "minimum_chrome_version": "106",
   "permissions": [
     "webNavigation",
     "tabs",
