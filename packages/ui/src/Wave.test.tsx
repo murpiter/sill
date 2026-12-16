@@ -32,8 +32,9 @@ describe("Wave", () => {
     expect(screen.queryByRole("button", { name: /ride the wave/i })).toBeNull();
   });
 
-  it("walks through the cues, records the pull and offers something small", async () => {
+  it("walks through the cues, records the pull and offers today's small thing", async () => {
     const store = await pulledStore();
+    for (const d of [3, 2]) await store.append({ type: "day_done", at: Date.now() - d * 86_400_000 });
     render(<Threshold feed="tiktok" store={store} />);
     fireEvent.click(await screen.findByRole("button", { name: /ride the wave/i }));
     expect(screen.getByText(/like a wave/i)).toBeTruthy();
@@ -47,7 +48,7 @@ describe("Wave", () => {
     expect(lonely.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /something small instead/i }));
     await screen.findByText(/something small, then/i);
-    await screen.findByText(new RegExp(PROGRAM[0]?.thing.title ?? "missing"));
+    await screen.findByText(new RegExp(PROGRAM[2]?.thing.title ?? "missing"));
     const events = await store.list();
     expect(events.find((e) => e.type === "wave_done")).toMatchObject({ pull: "lonely" });
     expect(events.at(-1)?.type).toBe("changed_mind");
@@ -97,7 +98,7 @@ describe("Wave", () => {
     fireEvent.click(await screen.findByRole("button", { name: /ride the wave/i }));
     await tick(5);
     fireEvent.click(screen.getByRole("button", { name: /enough, go back/i }));
-    expect(screen.getByRole("button", { name: /changed my mind/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /open tiktok anyway · 5/i })).toBeTruthy();
     expect(await types(store)).toEqual(["attempt", "attempt", "attempt", "attempt"]);
   });
 });

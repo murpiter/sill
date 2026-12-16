@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LocalStore } from "@sill/core";
+import { PROGRAM_DAYS, type LocalStore } from "@sill/core";
 import { MemoryStore } from "@sill/core/testing";
 import { Program } from "./Program";
+import { PROGRAM } from "./program-days";
 
 const DAY = 86_400_000;
 
@@ -10,6 +11,10 @@ describe("Program", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it("has content for every day", () => {
+    expect(PROGRAM).toHaveLength(PROGRAM_DAYS);
   });
 
   it("starts on day one and marks the day done once", async () => {

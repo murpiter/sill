@@ -44,7 +44,7 @@ export function Program({ store }: { store: LocalStore }) {
   };
 
   return (
-    <main className="threshold program">
+    <main className="threshold">
       <section className="panel">
         <h1 className="line" ref={heading} tabIndex={-1}>{state.finished ? "Thirty days, done" : `Day ${state.day}`}</h1>
         <ol className="path" role="img" aria-label={`${state.done} of ${PROGRAM_DAYS} days done`}>

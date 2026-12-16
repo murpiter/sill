@@ -48,12 +48,19 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     await store.append({ type: "changed_mind", feed, at: Date.now() }).catch(() => undefined);
   };
 
+  const waveStart = useRef(0);
   const rideWave = () => {
-    if (phase === "pausing" || phase === "ready") setPhase("wave");
+    if (phase !== "pausing" && phase !== "ready") return;
+    waveStart.current = Date.now();
+    setPhase("wave");
   };
 
+  /** Time spent with the wave counts towards the pause. */
   const leaveWave = () => {
-    if (phase === "wave") setPhase(left > 0 ? "pausing" : "ready");
+    if (phase !== "wave") return;
+    const rest = Math.max(0, left - Math.floor((Date.now() - waveStart.current) / 1000));
+    setLeft(rest);
+    setPhase(rest > 0 ? "pausing" : "ready");
   };
 
   const finishing = useRef(false);
