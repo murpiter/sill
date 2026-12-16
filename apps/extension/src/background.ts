@@ -34,7 +34,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(
 );
 
 chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, url }) => {
-  if (frameId === 0) void update((t) => t.committed(tabId, url));
+  if (frameId === 0) void update((t) => t.committed(tabId, url)).then((go) => check(go, tabId, url));
 });
 
 chrome.tabs.onUpdated.addListener((tabId, { url }) => {

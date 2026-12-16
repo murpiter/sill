@@ -51,10 +51,21 @@ describe("Tabs", () => {
     expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
   });
 
+  it("checks a feed reached through a redirect, once", () => {
+    const tabs = new Tabs();
+    tabs.committed(1, "https://www.google.com/");
+    expect(tabs.committed(1, yt)).toBe(true);
+    expect(tabs.committed(1, "https://www.youtube.com/watch?v=a")).toBe(false);
+    expect(tabs.beforeNavigate(2, yt, false)).toBe(true);
+    expect(tabs.committed(2, yt)).toBe(false);
+  });
+
   it("lets the Threshold's own navigation through once", () => {
     const tabs = new Tabs();
     tabs.letThrough(1);
     expect(tabs.beforeNavigate(1, yt, false)).toBe(false);
+    expect(tabs.committed(1, yt)).toBe(false);
+    tabs.committed(1, "https://www.google.com/");
     expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
   });
 
@@ -72,6 +83,14 @@ describe("Tabs", () => {
     const woken = new Tabs(tabs.snapshot());
     expect(woken.updated(1, yt)).toBe(true);
     expect(woken.updated(1, yt)).toBe(false);
+  });
+
+  it("drops a prerender that was never shown", () => {
+    const tabs = new Tabs();
+    tabs.beforeNavigate(1, yt, true);
+    tabs.committed(1, "https://www.google.com/");
+    expect(tabs.updated(1, yt)).toBe(false);
+    expect(tabs.snapshot().prerendered).toEqual({});
   });
 
   it("ignores a prerender inside the feed the tab is already in", () => {

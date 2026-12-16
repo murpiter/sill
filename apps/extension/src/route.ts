@@ -52,11 +52,10 @@ export class Tabs {
       if (feed) this.s.prerendered[tabId] = feed;
       return false;
     }
-    if (this.s.letThrough.includes(tabId)) {
-      this.s.letThrough = this.s.letThrough.filter((id) => id !== tabId);
-      return false;
-    }
-    return this.entering(tabId, feed);
+    const go = !this.s.letThrough.includes(tabId) && this.entering(tabId, feed);
+    this.s.letThrough = this.s.letThrough.filter((id) => id !== tabId);
+    this.s.where[tabId] = feed;
+    return go;
   }
 
   /** An address change without a navigation: the only sign that a prerendered feed is shown. */
@@ -69,10 +68,14 @@ export class Tabs {
     return entering;
   }
 
-  committed(tabId: number, address: string) {
+  /** A page is shown. True when it entered a feed no earlier event handled, such as after a server redirect. */
+  committed(tabId: number, address: string): boolean {
     const feed = feedOf(address);
+    const go = this.entering(tabId, feed);
     this.s.where[tabId] = feed;
+    this.s.prerendered = Object.fromEntries(Object.entries(this.s.prerendered).filter(([id]) => Number(id) !== tabId));
     if (!feed) this.s.letThrough = this.s.letThrough.filter((id) => id !== tabId);
+    return go;
   }
 
   letThrough(tabId: number) {
