@@ -44,9 +44,15 @@ export function SceneCanvas({ scene }: { scene: Scene }) {
     };
   }, [scene]);
 
+  const position = { objectPosition: `${(scene.focus ?? 0.5) * 100}% 50%` };
+
   return (
     <figure className="scene">
-      {still ? <img src={scene.image} alt={scene.alt} /> : <canvas ref={ref} role="img" aria-label={scene.alt} />}
+      {still ? (
+        <img src={scene.image} alt={scene.alt} style={position} />
+      ) : (
+        <canvas ref={ref} role="img" aria-label={scene.alt} style={position} />
+      )}
     </figure>
   );
 }

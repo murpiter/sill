@@ -11,7 +11,9 @@ export type Layer =
   | { kind: "glow"; at: Point; radius: number; color: Rgb; strength: number }
   | { kind: "mist"; rows: readonly number[] }
   | { kind: "glints"; area: Area; count: number }
-  | { kind: "fireflies"; area: Area; count: number };
+  | { kind: "fireflies"; area: Area; count: number }
+  /** A band of foam that rises with each in-breath between two heights of the painting. */
+  | { kind: "breath"; low: number; high: number };
 
 export interface Flake {
   x: number;
@@ -37,6 +39,14 @@ export function stepFlakes(flakes: Flake[], dt: number, random: () => number) {
     }
   }
 }
+
+export const BREATH_SECONDS = 10;
+
+/** 0 at the bottom of an out-breath, 1 at the top of an in-breath. */
+export const breathPhase = (t: number) => (1 - Math.cos((t / BREATH_SECONDS) * Math.PI * 2)) / 2;
+
+/** Whether the breath is rising at `t`. */
+export const breathingIn = (t: number) => (t % BREATH_SECONDS) < BREATH_SECONDS / 2;
 
 /** Candle-like brightness in [0.5, 1]. */
 export const flicker = (t: number, seed: number) =>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { FeedId, LocalStore } from "@sill/core";
 import { SceneCanvas } from "./SceneCanvas";
 import { useThreshold } from "./useThreshold";
+import { Wave } from "./Wave";
 
 interface Props {
   feed: FeedId;
@@ -11,7 +12,7 @@ interface Props {
 }
 
 export function Threshold({ feed, store, onProceed }: Props) {
-  const { scene, decision, phase, left, total, passMinutes, changeMind, openAnyway } = useThreshold(feed, store);
+  const { scene, decision, phase, left, total, today, passMinutes, changeMind, openAnyway, rideWave, leaveWave, finishWave } = useThreshold(feed, store);
   const proceeded = useRef(false);
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export function Threshold({ feed, store, onProceed }: Props) {
     }
   }, [phase, onProceed]);
 
+  if (phase === "wave") return <Wave feed={feed} onFinish={(pull, then) => void finishWave(pull, then)} onLeave={leaveWave} />;
   if (phase === "loading") return <main className="threshold" aria-busy="true" />;
   if (phase === "allowed") {
     return (
@@ -35,12 +37,21 @@ export function Threshold({ feed, store, onProceed }: Props) {
       <SceneCanvas key={scene.id} scene={scene} />
       <section className="panel" aria-live="polite">
         {phase === "changed" && <p className="line">{scene.after}</p>}
+        {phase === "small" && (
+          <>
+            <p className="line">Good. Something small, then.</p>
+            {today && <p className="sub">{today.thing.title}: {today.thing.text}</p>}
+          </>
+        )}
         {phase === "opened" && <p className="line">Go gently. I’ll tap on the window in {passMinutes} minutes.</p>}
         {(phase === "pausing" || phase === "ready") && (
           <>
             <p className="line">{scene.line}</p>
             {decision?.action === "pause" && decision.offerWave && (
-              <p className="sub">The pull is strong today. Want to ride it out together for a minute?</p>
+              <>
+                <p className="sub">The pull is strong today. Want to ride it out together for a minute?</p>
+                <button className="quiet" onClick={rideWave}>Ride the wave</button>
+              </>
             )}
             <div className="breath" role="progressbar" aria-label="Pause" aria-valuemin={0} aria-valuemax={total} aria-valuenow={total - left}>
               <span style={{ transform: `scaleX(${1 - left / total})` }} />

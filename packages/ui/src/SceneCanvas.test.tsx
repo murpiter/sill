@@ -24,7 +24,7 @@ class LoadedImage {
 }
 
 function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
-  const ctx = new Proxy({}, { get: (_, k) => (k === "createRadialGradient" ? () => ({ addColorStop: vi.fn() }) : vi.fn()) });
+  const ctx = new Proxy({}, { get: (_, k) => (k === "createRadialGradient" || k === "createLinearGradient" ? () => ({ addColorStop: vi.fn() }) : vi.fn()) });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as never);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
   vi.stubGlobal("Image", image);

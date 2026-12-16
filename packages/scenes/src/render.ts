@@ -1,4 +1,4 @@
-import { LIGHT, SWAY, flicker, makeFlakes, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
+import { LIGHT, SWAY, breathPhase, flicker, makeFlakes, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
 import type { TimeOfDay } from "./time";
 
 type Ctx = CanvasRenderingContext2D;
@@ -76,6 +76,17 @@ function layer(l: Layer, random: () => number): Draw {
         }
       };
     }
+    case "breath":
+      return (x, w, h, t) => {
+        const p = breathPhase(t);
+        const crest = (l.low + (l.high - l.low) * p) * h;
+        const band = x.createLinearGradient(0, crest - h * 0.08, 0, crest + h * 0.05);
+        band.addColorStop(0, "rgba(235,232,222,0)");
+        band.addColorStop(0.6, `rgba(235,232,222,${0.1 + p * 0.12})`);
+        band.addColorStop(1, "rgba(235,232,222,0)");
+        x.fillStyle = band;
+        x.fillRect(0, crest - h * 0.08, w, h * 0.13);
+      };
   }
 }
 

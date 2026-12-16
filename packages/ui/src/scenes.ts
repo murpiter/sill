@@ -9,6 +9,8 @@ export interface Scene extends SceneMeta {
   line: string;
   after: string;
   layers: readonly Layer[];
+  /** Which part of the painting stays in view when it is cropped, 0 left to 1 right. */
+  focus?: number;
 }
 
 export const SCENES: readonly [Scene, ...Scene[]] = [
