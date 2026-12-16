@@ -16,6 +16,7 @@ def test_manifest_is_data_only():
     assert r.status_code == 200
     assert r.json()["version"] == 1
     assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["referrer-policy"] == "no-referrer"
 
 
 def test_no_docs_exposed():

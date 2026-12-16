@@ -19,12 +19,13 @@ export interface PickContext {
 }
 
 const KINDS: readonly SceneKind[] = ["window", "story", "ritual"];
+export const RECENT_SCENES = 6;
 
 const fits = (s: SceneMeta, c: PickContext) =>
   (!s.times?.length || s.times.includes(c.time)) && (!s.seasons?.length || s.seasons.includes(c.season));
 
 /** Rotate kinds, prefer scenes that fit the hour and season, avoid recent repeats (always leaving one candidate). */
-export function pickScene<T extends SceneMeta>(catalog: readonly T[], c: PickContext, avoidLast = 6): T | null {
+export function pickScene<T extends SceneMeta>(catalog: readonly T[], c: PickContext, avoidLast = RECENT_SCENES): T | null {
   const last = c.history.at(-1);
   const lastKind = catalog.find((s) => s.id === last)?.kind;
   const start = lastKind ? (KINDS.indexOf(lastKind) + 1) % KINDS.length : Math.floor(c.random() * KINDS.length);

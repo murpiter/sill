@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, type Decision, type FeedId, type LocalStore } from "@sill/core";
-import { pickScene, season, timeOfDay } from "@sill/scenes";
+import { RECENT_SCENES, pickScene, season, timeOfDay } from "@sill/scenes";
 import { SCENES, type Scene } from "./scenes";
 
-const HISTORY_SIZE = 12;
 const READ_TIMEOUT_MS = 500;
 
 const orTimeout = <T,>(p: Promise<T>, fallback: T) =>
@@ -24,18 +23,21 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     started.current = true;
     void (async () => {
       const now = Date.now();
-      const d = decide(await orTimeout(store.list(lookbackStart(now, settings)), []), feed, now, settings);
+      const [events, history] = await Promise.all([
+        orTimeout(store.list(lookbackStart(now, settings)), []),
+        orTimeout(store.getSceneHistory(), []),
+      ]);
+      const d = decide(events, feed, now, settings);
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");
 
-      const history = await orTimeout(store.getSceneHistory(), []);
       const date = new Date(now);
       const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history, random: Math.random }) ?? SCENES[0];
       setScene(next);
       setLeft(d.seconds);
       setPhase("pausing");
       store.append({ type: "attempt", feed, at: now }).catch(() => undefined);
-      store.setSceneHistory([...history, next.id].slice(-HISTORY_SIZE)).catch(() => undefined);
+      store.setSceneHistory([...history, next.id].slice(-RECENT_SCENES)).catch(() => undefined);
     })();
   }, [feed, store]);
 

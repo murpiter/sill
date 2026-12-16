@@ -66,7 +66,7 @@ describe("Threshold", () => {
     const hang = () => new Promise<never>(() => undefined);
     const stuck: LocalStore = { append: hang, list: hang, getSceneHistory: hang, setSceneHistory: hang, eraseAll: hang };
     render(<Threshold feed="tiktok" store={stuck} />);
-    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(500));
     expect(screen.getByRole("button", { name: /changed my mind/i })).toBeTruthy();
   });
 
