@@ -24,7 +24,7 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");
 
-      const attempt = store.append({ type: "attempt", feed, at: now });
+      const attempt = store.append({ type: "attempt", feed, at: now }).catch(() => undefined);
       const history = await store.getSceneHistory().catch(() => []);
       const date = new Date(now);
       const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history, random: Math.random }) ?? SCENES[0];

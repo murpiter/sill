@@ -21,6 +21,11 @@ describe("isFeed", () => {
 });
 
 describe("decide", () => {
+  it("ignores events stamped in the future", () => {
+    const ev: SillEvent[] = [{ type: "opened_anyway", feed: "tiktok", at: MIN, passUntil: 11 * MIN }, attempt(MIN), attempt(MIN)];
+    expect(decide(ev, "tiktok", 0, s)).toEqual({ action: "pause", seconds: 10, offerWave: false });
+  });
+
   it("gives the same answer on the lookback slice as on the full history", () => {
     const now = 100 * MIN;
     const ev: SillEvent[] = [

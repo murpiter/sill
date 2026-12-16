@@ -1,24 +1,29 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryStore, type LocalStore } from "@sill/core";
 import { Threshold } from "./Threshold";
 
 describe("Threshold", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
-  it("lets you change your mind at once and gates 'open anyway' behind the pause", async () => {
-    const store = new MemoryStore();
-    render(<Threshold feed="tiktok" store={store} />);
+  it("gates 'open anyway' behind the pause", async () => {
+    render(<Threshold feed="tiktok" store={new MemoryStore()} />);
     const open = await screen.findByRole<HTMLButtonElement>("button", { name: /open tiktok anyway/i });
     expect(open.disabled).toBe(true);
-
     for (let i = 0; i < 10; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(open.disabled).toBe(false);
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: /changed my mind/i }));
+  it("lets you change your mind during the pause", async () => {
+    const store = new MemoryStore();
+    render(<Threshold feed="tiktok" store={store} />);
+    fireEvent.click(await screen.findByRole("button", { name: /changed my mind/i }));
     await screen.findByText(/good choice/i);
-    expect((await store.list()).map((e) => e.type)).toEqual(["attempt", "changed_mind"]);
+    await waitFor(async () => expect((await store.list()).map((e) => e.type)).toEqual(["attempt", "changed_mind"]));
   });
 
   it("lets the feed through while a pass is active and records no attempt", async () => {
@@ -32,7 +37,7 @@ describe("Threshold", () => {
 
   it("ignores the gated button, then opens with a pass that lets the next visit through", async () => {
     const store = new MemoryStore();
-    const first = render(<Threshold feed="instagram" store={store} />);
+    render(<Threshold feed="instagram" store={store} />);
     const open = await screen.findByRole("button", { name: /open instagram anyway/i });
     fireEvent.click(open);
     expect((await store.list()).map((e) => e.type)).toEqual(["attempt"]);
@@ -44,7 +49,7 @@ describe("Threshold", () => {
     expect(pass).toMatchObject({ type: "opened_anyway", feed: "instagram" });
     expect(pass?.type === "opened_anyway" && pass.passUntil - pass.at).toBe(10 * 60_000);
 
-    first.unmount();
+    cleanup();
     render(<Threshold feed="instagram" store={store} />);
     await screen.findByText(/still open/i);
   });
@@ -53,6 +58,15 @@ describe("Threshold", () => {
     const fail = () => Promise.reject(new Error("quota"));
     const broken: LocalStore = { append: fail, list: fail, getSceneHistory: fail, setSceneHistory: fail, eraseAll: fail };
     render(<Threshold feed="tiktok" store={broken} />);
+    expect(await screen.findByRole("button", { name: /changed my mind/i })).toBeTruthy();
+  });
+
+  it("still pauses when only writes fail", async () => {
+    const store = new MemoryStore();
+    store.append = () => Promise.reject(new Error("quota"));
+    store.getSceneHistory = () => new Promise((r) => setTimeout(() => r([]), 50));
+    render(<Threshold feed="tiktok" store={store} />);
+    await act(() => vi.advanceTimersByTimeAsync(100));
     expect(await screen.findByRole("button", { name: /changed my mind/i })).toBeTruthy();
   });
 });
