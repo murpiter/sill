@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS as s, MemoryStore, decide, isFeed, normalizeSettings, passUntil, type SillEvent } from "./index";
+import { DEFAULT_SETTINGS as s, MemoryStore, decide, isFeed, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
 
 const MIN = 60_000;
 const attempt = (at: number): SillEvent => ({ type: "attempt", feed: "tiktok", at });
@@ -21,6 +21,20 @@ describe("isFeed", () => {
 });
 
 describe("decide", () => {
+  it("gives the same answer on the lookback slice as on the full history", () => {
+    const now = 100 * MIN;
+    const ev: SillEvent[] = [
+      { type: "wave_done", at: 0 },
+      attempt(now - 20 * MIN),
+      { type: "opened_anyway", feed: "tiktok", at: now - 10 * MIN, passUntil: now },
+      attempt(now - 5 * MIN),
+      attempt(now - MIN),
+    ];
+    const slice = ev.filter((e) => e.at >= lookbackStart(now, s));
+    expect(decide(slice, "tiktok", now, s)).toEqual(decide(ev, "tiktok", now, s));
+    expect(decide(ev, "tiktok", now, s)).toEqual({ action: "pause", seconds: 10, offerWave: true });
+  });
+
   it("pauses a first attempt without the Wave", () => {
     expect(decide([], "instagram", 0, s)).toEqual({ action: "pause", seconds: 10, offerWave: false });
   });

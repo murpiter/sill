@@ -34,9 +34,11 @@ describe("pickScene", () => {
   it("ignores unknown ids in history", () => {
     expect(pickScene(cat, { ...ctx, history: ["gone"] })).not.toBeNull();
   });
-  it("falls back to the least recently shown scene", () => {
-    const history = ["fox-tea", "warm-apple", "snow-crow", "morning-steam", "summer-rain"];
-    expect(pickScene(cat, { ...ctx, history }, 10)?.id).toBe("fox-tea");
+  it("keeps rotating and fitting when the catalog is smaller than the avoid window", () => {
+    const small = cat.filter((s) => s.id !== "summer-rain" && s.id !== "morning-steam");
+    let history: string[] = [];
+    for (let i = 0; i < 6; i++) history = [...history, pickScene(small, { ...ctx, history })?.id ?? ""];
+    expect(history).toEqual(["snow-crow", "fox-tea", "warm-apple", "snow-crow", "fox-tea", "warm-apple"]);
     expect(pickScene([], { ...ctx, history: [] })).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ const HISTORY_SIZE = 12;
 
 export type Phase = "loading" | "allowed" | "pausing" | "ready" | "changed" | "opened";
 
-/** One visit to the Threshold: decides, records the attempt once, runs the pause. */
+/** One visit to the Threshold: decides, records the attempt once, runs the pause. Storage failures still show the pause. */
 export function useThreshold(feed: FeedId, store: LocalStore) {
   const started = useRef(false);
   const [scene, setScene] = useState<Scene>(SCENES[0]);
@@ -27,14 +27,15 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
       const history = await store.getSceneHistory();
       const date = new Date(now);
       const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history, random: Math.random }) ?? SCENES[0];
+      setScene(next);
+      setLeft(d.seconds);
       await Promise.all([
         store.append({ type: "attempt", feed, at: now }),
         store.setSceneHistory([...history, next.id].slice(-HISTORY_SIZE)),
       ]);
-      setScene(next);
-      setLeft(d.seconds);
-      setPhase("pausing");
-    })();
+    })()
+      .catch(() => undefined)
+      .finally(() => setPhase((p) => (p === "loading" ? "pausing" : p)));
   }, [feed, store]);
 
   useEffect(() => {
@@ -47,14 +48,14 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
   const changeMind = async () => {
     if (phase !== "pausing" && phase !== "ready") return;
     setPhase("changed");
-    await store.append({ type: "changed_mind", feed, at: Date.now() });
+    await store.append({ type: "changed_mind", feed, at: Date.now() }).catch(() => undefined);
   };
 
   const openAnyway = async () => {
     if (phase !== "ready") return;
     setPhase("opened");
     const at = Date.now();
-    await store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) });
+    await store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) }).catch(() => undefined);
   };
 
   return { scene, decision, phase, left, changeMind, openAnyway };

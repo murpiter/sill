@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryStore } from "@sill/core";
+import { MemoryStore, type LocalStore } from "@sill/core";
 import { Threshold } from "./Threshold";
 
 describe("Threshold", () => {
@@ -28,5 +28,31 @@ describe("Threshold", () => {
     render(<Threshold feed="youtube" store={store} />);
     await screen.findByText(/still open/i);
     expect((await store.list()).filter((e) => e.type === "attempt")).toEqual([]);
+  });
+
+  it("ignores the gated button, then opens with a pass that lets the next visit through", async () => {
+    const store = new MemoryStore();
+    const first = render(<Threshold feed="instagram" store={store} />);
+    const open = await screen.findByRole("button", { name: /open instagram anyway/i });
+    fireEvent.click(open);
+    expect((await store.list()).map((e) => e.type)).toEqual(["attempt"]);
+
+    for (let i = 0; i < 10; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.click(open);
+    await screen.findByText(/tap on the window/i);
+    const pass = (await store.list()).at(-1);
+    expect(pass).toMatchObject({ type: "opened_anyway", feed: "instagram" });
+    expect(pass?.type === "opened_anyway" && pass.passUntil - pass.at).toBe(10 * 60_000);
+
+    first.unmount();
+    render(<Threshold feed="instagram" store={store} />);
+    await screen.findByText(/still open/i);
+  });
+
+  it("still pauses when storage fails", async () => {
+    const fail = () => Promise.reject(new Error("quota"));
+    const broken: LocalStore = { append: fail, list: fail, getSceneHistory: fail, setSceneHistory: fail, eraseAll: fail };
+    render(<Threshold feed="tiktok" store={broken} />);
+    expect(await screen.findByRole("button", { name: /changed my mind/i })).toBeTruthy();
   });
 });

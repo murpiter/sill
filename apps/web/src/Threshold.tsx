@@ -19,7 +19,7 @@ export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) 
     <main className="threshold">
       <figure className="scene"><img src={scene.image} alt={scene.alt} /></figure>
       <section className="panel" aria-live="polite">
-        {phase === "changed" && <p className="line">Good choice. The crow nods and settles back on its branch.</p>}
+        {phase === "changed" && <p className="line">{scene.after}</p>}
         {phase === "opened" && <p className="line">Go gently. I’ll tap on the window in {DEFAULT_SETTINGS.passMinutes} minutes.</p>}
         {(phase === "pausing" || phase === "ready") && (
           <>

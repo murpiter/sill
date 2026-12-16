@@ -28,9 +28,11 @@ export class IdbStore implements LocalStore {
         open.result.createObjectStore(EVENTS, { autoIncrement: true }).createIndex("at", "at");
         open.result.createObjectStore(META);
       };
-      open.onsuccess = () => resolve(open.result);
+      open.onsuccess = () => {
+        open.result.onversionchange = () => open.result.close();
+        resolve(open.result);
+      };
       open.onerror = () => reject(open.error);
-      open.onblocked = () => reject(new Error("IndexedDB is blocked by another tab"));
     });
   }
 
