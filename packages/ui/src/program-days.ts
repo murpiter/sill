@@ -21,7 +21,7 @@ export const PROGRAM: readonly ProgramDay[] = [
   { practice: p("One app at a time", "Close everything you are not using right now."), thing: p("Listen to one song", "Listen to a whole song with your eyes closed.") },
   { practice: p("Five senses", "Name five things you see, four you hear, three you can touch."), thing: p("Water a plant", "Look after a plant, or buy a small one.") },
   { practice: p("Boredom on purpose", "Sit with nothing to do for two minutes. Let it be dull."), thing: p("Fold a paper crane", "Or any paper shape. It does not need to be good.") },
-  { practice: p("Halfway look back", "Look at your notes on triggers. What comes up most?"), thing: p("Bake something", "Bake anything small and share some of it.") },
+  { practice: p("Halfway look back", "Think back over these two weeks. What pulled you most?"), thing: p("Bake something", "Bake anything small and share some of it.") },
   { practice: p("Kind to the urge", "When it pulls, say: of course you want this, you are tired."), thing: p("Clean the window", "Clean one window and look through it afterwards.") },
   { practice: p("No phone at the table", "Eat one meal today with the phone in another room."), thing: p("Learn one word", "Learn one word in a language you like the sound of.") },
   { practice: p("End of feed", "Choose where you stop before you start: one video, five posts."), thing: p("Sky at dusk", "Watch the light change for ten minutes at the end of the day.") },

@@ -65,8 +65,7 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     if (then === "open") return open();
     setPhase("small");
     store.append({ type: "changed_mind", feed, at }).catch(() => undefined);
-    const events = await soon(store.list(0));
-    if (events) setToday(PROGRAM[programState(events, at).day - 1]);
+    setToday(PROGRAM[programState((await soon(store.list(0))) ?? [], at).day - 1]);
   };
 
   const openAnyway = () => {

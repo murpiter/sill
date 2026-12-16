@@ -81,6 +81,16 @@ describe("Wave", () => {
     expect(await types(store)).toEqual(["attempt", "attempt", "attempt", "attempt", "wave_done", "opened_anyway"]);
   });
 
+  it("still offers something small when reading storage fails", async () => {
+    const store = await pulledStore();
+    render(<Threshold feed="tiktok" store={store} />);
+    fireEvent.click(await screen.findByRole("button", { name: /ride the wave/i }));
+    store.list = () => Promise.reject(new Error("broken"));
+    await tick(60);
+    fireEvent.click(screen.getByRole("button", { name: /something small instead/i }));
+    expect(await screen.findByText(new RegExp(PROGRAM[0]?.thing.title ?? "missing"))).toBeTruthy();
+  });
+
   it("leaving early records nothing and returns to the pause", async () => {
     const store = await pulledStore();
     render(<Threshold feed="tiktok" store={store} />);

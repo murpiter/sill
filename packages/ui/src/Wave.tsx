@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PULLS, type Pull } from "@sill/core";
+import { PULLS, type FeedId, type Pull } from "@sill/core";
 import { BREATH_SECONDS, breathingIn } from "@sill/scenes";
 import { SceneCanvas } from "./SceneCanvas";
 import { WAVE_SCENE } from "./waveScene";
@@ -23,7 +23,7 @@ const PULL_LABELS: Record<Pull, string> = {
 };
 
 interface Props {
-  feed: string;
+  feed: FeedId;
   /** The wave has passed; `then` is what the person chose to do next. */
   onFinish: (pull: Pull | undefined, then: "small" | "open") => void;
   onLeave: () => void;
