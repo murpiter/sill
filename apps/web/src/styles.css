@@ -3,7 +3,7 @@
 body { margin: 0; background: var(--bg); color: var(--paper); font-family: Manrope, system-ui, sans-serif; }
 .threshold { min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
 .scene { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; }
-.scene img { width: 100%; height: 100%; object-fit: cover; animation: drift 24s ease-in-out infinite alternate; }
+.scene img, .scene canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .panel { padding: 28px 24px 36px; display: flex; flex-direction: column; gap: 18px; }
 .line { margin: 0; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
 .sub { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
@@ -15,5 +15,4 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
 .primary { background: var(--paper); color: var(--ink); border: 0; font-weight: 500; }
 .quiet { background: transparent; color: var(--muted); border: 1px solid #3a403b; }
 .quiet:disabled { opacity: .55; cursor: default; }
-@keyframes drift { from { transform: scale(1.04) translateX(-1%); } to { transform: scale(1.08) translateX(1%); } }
-@media (prefers-reduced-motion: reduce) { .scene img { animation: none; } .breath span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .breath span { transition: none; } }

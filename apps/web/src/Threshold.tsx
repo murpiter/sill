@@ -1,4 +1,5 @@
 import type { FeedId, LocalStore } from "@sill/core";
+import { SceneCanvas } from "./SceneCanvas";
 import { useThreshold } from "./useThreshold";
 
 export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) {
@@ -15,7 +16,7 @@ export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) 
 
   return (
     <main className="threshold">
-      <figure className="scene"><img src={scene.image} alt={scene.alt} /></figure>
+      <SceneCanvas scene={scene} />
       <section className="panel" aria-live="polite">
         {phase === "changed" && <p className="line">{scene.after}</p>}
         {phase === "opened" && <p className="line">Go gently. I’ll tap on the window in {passMinutes} minutes.</p>}
