@@ -1,0 +1,1 @@
+{ "name": "@sill/extension", "version": "0.0.0", "private": true, "scripts": { "test": "echo 'extension: step 3'", "typecheck": "echo 'extension: step 3'" } }
