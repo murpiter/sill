@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickScene, season, timeOfDay, type SceneMeta } from "./index";
+import { createStage, flicker, makeFlakes, pickScene, season, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -41,5 +41,44 @@ describe("pickScene", () => {
     expect(history).toEqual(["snow-crow", "fox-tea", "warm-apple", "snow-crow", "fox-tea", "warm-apple"]);
     expect(pickScene(small.slice(0, 1), { ...ctx, history: ["snow-crow"] })?.id).toBe("snow-crow");
     expect(pickScene([], { ...ctx, history: [] })).toBeNull();
+  });
+});
+
+describe("layers", () => {
+  const seq = (n: number) => { let i = 0; return () => ((i = (i * 9301 + 49297) % 233280) / 233280 + n) % 1; };
+
+  it("keeps every flake on the painting however long it snows", () => {
+    const random = seq(0.3);
+    const flakes = makeFlakes(50, random);
+    for (let t = 0; t < 600; t += 0.05) stepFlakes(flakes, 0.05, random);
+    expect(flakes).toHaveLength(50);
+    expect(flakes.every((f) => f.y >= 0 && f.y <= 1 && f.x >= 0 && f.x <= 1)).toBe(true);
+  });
+
+  it("keeps candle flicker between half and full", () => {
+    const v = Array.from({ length: 1000 }, (_, i) => flicker(i * 0.37, i));
+    expect(Math.min(...v)).toBeGreaterThanOrEqual(0.5);
+    expect(Math.max(...v)).toBeLessThanOrEqual(1);
+  });
+
+  it("draws every layer kind and the light of the hour", () => {
+    const calls: string[] = [];
+    const ctx = new Proxy({ canvas: { width: 320, height: 180 } } as Record<string | symbol, unknown>, {
+      get: (o, k) => o[k] ?? (k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : (...a: unknown[]) => void calls.push(`${String(k)}:${a.length}`)),
+      set: (o, k, v) => ((o[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    const layers: Layer[] = [
+      { kind: "snow", count: 3 },
+      { kind: "steam", at: [0.5, 0.6] },
+      { kind: "glow", at: [0.2, 0.3], radius: 0.1, color: [255, 200, 120], strength: 0.2 },
+      { kind: "mist", rows: [0.4] },
+      { kind: "glints", area: [0.6, 0.6, 1, 1], count: 3 },
+      { kind: "fireflies", area: [0, 0.3, 1, 0.8], count: 2 },
+    ];
+    const stage = createStage(ctx, {} as CanvasImageSource, layers, "night", seq(0.1));
+    stage.frame(0);
+    stage.frame(1);
+    expect(calls.filter((c) => c.startsWith("drawImage"))).toHaveLength(2);
+    expect(calls.filter((c) => c.startsWith("fillRect")).length).toBeGreaterThan(4);
   });
 });

@@ -13,5 +13,5 @@ const csp: Plugin = {
 export default defineConfig({
   plugins: [react(), csp],
   build: { assetsInlineLimit: 0 },
-  test: { environment: "jsdom" },
+  test: { environment: "jsdom", setupFiles: ["src/test-setup.ts"] },
 });
