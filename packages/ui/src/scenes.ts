@@ -9,7 +9,12 @@ export interface Scene extends SceneMeta {
   line: string;
   after: string;
   layers: readonly Layer[];
+  /** Which part of the painting stays in view when it is cropped, 0 left to 1 right. */
+  focus?: number;
 }
+
+/** What a canvas needs to paint a scene. */
+export type Painting = Pick<Scene, "image" | "alt" | "layers" | "focus">;
 
 export const SCENES: readonly [Scene, ...Scene[]] = [
   {

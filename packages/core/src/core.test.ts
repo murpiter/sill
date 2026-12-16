@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
+import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, programState, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
 
 const MIN = 60_000;
 const attempt = (at: number): SillEvent => ({ type: "attempt", feed: "tiktok", at });
@@ -71,5 +71,28 @@ describe("decide", () => {
     const ev: SillEvent[] = [attempt(0), attempt(MIN), { type: "wave_done", at: 2 * MIN }];
     expect(decide(ev, "tiktok", 3 * MIN, s)).toMatchObject({ offerWave: false });
     expect(decide([...ev, attempt(4 * MIN), attempt(5 * MIN)], "tiktok", 6 * MIN, s)).toMatchObject({ offerWave: true });
+  });
+});
+
+describe("programState", () => {
+  const day = (at: number): SillEvent => ({ type: "day_done", at });
+  const D = 24 * 60 * MIN;
+  const noon = new Date(2026, 11, 1, 12).getTime();
+
+  it("starts at day one", () => {
+    expect(programState([], noon)).toEqual({ day: 1, done: 0, doneToday: false, finished: false });
+  });
+
+  it("moves on by days done, not days passed, and keeps a gap free", () => {
+    const ev = [day(noon), day(noon + D)];
+    expect(programState(ev, noon + D)).toEqual({ day: 2, done: 2, doneToday: true, finished: false });
+    expect(programState(ev, noon + 20 * D)).toEqual({ day: 3, done: 2, doneToday: false, finished: false });
+  });
+
+  it("counts one day per date, ignores the future, and stops at thirty", () => {
+    expect(programState([day(noon), day(noon + MIN)], noon + D).done).toBe(1);
+    expect(programState([day(noon + D)], noon).done).toBe(0);
+    const all = Array.from({ length: 31 }, (_, i) => day(noon + i * D));
+    expect(programState(all, noon + 40 * D)).toMatchObject({ day: 30, done: 30, finished: true });
   });
 });

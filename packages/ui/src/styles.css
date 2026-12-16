@@ -5,7 +5,7 @@ body { margin: 0; background: var(--bg); color: var(--paper); font-family: Manro
 .scene { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; }
 .scene img, .scene canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .panel { padding: 28px 24px 36px; display: flex; flex-direction: column; gap: 18px; }
-.line { margin: 0; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
+.line { margin: 0; font-weight: 400; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
 .sub { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .breath { height: 3px; background: #2a302c; border-radius: 2px; overflow: hidden; }
 .breath span { display: block; height: 100%; background: var(--warm); transform-origin: left; transition: transform 1s linear; }
@@ -15,4 +15,15 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
 .primary { background: var(--paper); color: var(--ink); border: 0; font-weight: 500; }
 .quiet { background: transparent; color: var(--muted); border: 1px solid #3a403b; }
 .quiet:disabled { opacity: .55; cursor: default; }
+.primary:disabled { opacity: .6; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 999px; background: transparent; color: var(--muted); border: 1px solid #3a403b; }
+.chip[aria-pressed="true"] { color: var(--ink); background: var(--warm); border-color: var(--warm); }
+.path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 10px; justify-items: center; }
+.path li { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #4a514b; }
+.path li.done { border: 0; background: radial-gradient(circle at 40% 35%, #d8cfbb, #8f866f); }
+.path li.today { border: 2px solid var(--warm); box-shadow: 0 0 14px #c9b99a55; }
+.card { border: 1px solid #2c322e; border-radius: 16px; padding: 16px; display: grid; gap: 6px; }
+.card h2 { margin: 0; font: 500 22px/1.2 "Cormorant Garamond", serif; }
+.tag { font-size: 13px; color: var(--warm); }
 @media (prefers-reduced-motion: reduce) { .breath span { transition: none; } }

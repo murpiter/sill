@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { createStage, timeOfDay } from "@sill/scenes";
-import type { Scene } from "./scenes";
+import type { Painting } from "./scenes";
+
+interface Props {
+  scene: Painting;
+  /** `performance.now()` the layers' clock counts from; defaults to when the painting loads. */
+  since?: number;
+}
 
 /** The painting with its living layers; a still image when canvas or motion is unavailable. */
-export function SceneCanvas({ scene }: { scene: Scene }) {
+export function SceneCanvas({ scene, since }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [still, setStill] = useState(false);
 
@@ -22,7 +28,7 @@ export function SceneCanvas({ scene }: { scene: Scene }) {
       if (stopped) return;
       const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()));
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const start = performance.now();
+      const start = since ?? performance.now();
       const draw = (now: number) => {
         const h = Math.round(Math.min(canvas.clientHeight * devicePixelRatio, img.naturalHeight));
         if (h === 0) {
@@ -42,11 +48,17 @@ export function SceneCanvas({ scene }: { scene: Scene }) {
       stopped = true;
       cancelAnimationFrame(frame);
     };
-  }, [scene]);
+  }, [scene, since]);
+
+  const position = { objectPosition: `${(scene.focus ?? 0.5) * 100}% 50%` };
 
   return (
     <figure className="scene">
-      {still ? <img src={scene.image} alt={scene.alt} /> : <canvas ref={ref} role="img" aria-label={scene.alt} />}
+      {still ? (
+        <img src={scene.image} alt={scene.alt} style={position} />
+      ) : (
+        <canvas ref={ref} role="img" aria-label={scene.alt} style={position} />
+      )}
     </figure>
   );
 }

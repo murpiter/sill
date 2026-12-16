@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStage, flicker, makeFlakes, pickScene, season, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { breathPhase, breathingIn, createStage, flicker, makeFlakes, pickScene, season, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -64,7 +64,7 @@ describe("layers", () => {
   it("draws every layer kind and the light of the hour", () => {
     const calls: string[] = [];
     const ctx = new Proxy({ canvas: { width: 320, height: 180 } } as Record<string | symbol, unknown>, {
-      get: (o, k) => o[k] ?? (k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : (...a: unknown[]) => void calls.push(`${String(k)}:${a.length}`)),
+      get: (o, k) => o[k] ?? (k === "createRadialGradient" || k === "createLinearGradient" ? () => ({ addColorStop: () => undefined }) : (...a: unknown[]) => void calls.push(`${String(k)}:${a.length}`)),
       set: (o, k, v) => ((o[k] = v), true),
     }) as unknown as CanvasRenderingContext2D;
     const layers: Layer[] = [
@@ -74,11 +74,19 @@ describe("layers", () => {
       { kind: "mist", rows: [0.4] },
       { kind: "glints", area: [0.6, 0.6, 1, 1], count: 3 },
       { kind: "fireflies", area: [0, 0.3, 1, 0.8], count: 2 },
+      { kind: "breath", low: 0.8, high: 0.6 },
     ];
     const stage = createStage(ctx, {} as CanvasImageSource, layers, "night", seq(0.1));
     stage.frame(0);
     stage.frame(1);
     expect(calls.filter((c) => c.startsWith("drawImage"))).toHaveLength(2);
     expect(calls.filter((c) => c.startsWith("fillRect")).length).toBeGreaterThan(4);
+  });
+});
+
+describe("breath", () => {
+  it("rises for five seconds and settles for five", () => {
+    expect([breathPhase(0), breathPhase(5), breathPhase(10)].map((v) => Math.round(v * 100) / 100)).toEqual([0, 1, 0]);
+    expect([breathingIn(1), breathingIn(6), breathingIn(11)]).toEqual([true, false, true]);
   });
 });
