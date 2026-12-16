@@ -1,8 +1,8 @@
-import { DEFAULT_SETTINGS, type FeedId, type LocalStore } from "@sill/core";
+import type { FeedId, LocalStore } from "@sill/core";
 import { useThreshold } from "./useThreshold";
 
 export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) {
-  const { scene, decision, phase, left, changeMind, openAnyway } = useThreshold(feed, store);
+  const { scene, decision, phase, left, total, passMinutes, changeMind, openAnyway } = useThreshold(feed, store);
 
   if (phase === "loading") return <main className="threshold" aria-busy="true" />;
   if (phase === "allowed") {
@@ -13,14 +13,12 @@ export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) 
     );
   }
 
-  const total = decision?.action === "pause" ? decision.seconds : DEFAULT_SETTINGS.pauseSeconds;
-
   return (
     <main className="threshold">
       <figure className="scene"><img src={scene.image} alt={scene.alt} /></figure>
       <section className="panel" aria-live="polite">
         {phase === "changed" && <p className="line">{scene.after}</p>}
-        {phase === "opened" && <p className="line">Go gently. I’ll tap on the window in {DEFAULT_SETTINGS.passMinutes} minutes.</p>}
+        {phase === "opened" && <p className="line">Go gently. I’ll tap on the window in {passMinutes} minutes.</p>}
         {(phase === "pausing" || phase === "ready") && (
           <>
             <p className="line">{scene.line}</p>

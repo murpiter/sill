@@ -39,6 +39,7 @@ describe("pickScene", () => {
     let history: string[] = [];
     for (let i = 0; i < 6; i++) history = [...history, pickScene(small, { ...ctx, history })?.id ?? ""];
     expect(history).toEqual(["snow-crow", "fox-tea", "warm-apple", "snow-crow", "fox-tea", "warm-apple"]);
+    expect(pickScene(small.slice(0, 1), { ...ctx, history: ["snow-crow"] })?.id).toBe("snow-crow");
     expect(pickScene([], { ...ctx, history: [] })).toBeNull();
   });
 });

@@ -24,15 +24,13 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");
 
-      const history = await store.getSceneHistory();
+      const attempt = store.append({ type: "attempt", feed, at: now });
+      const history = await store.getSceneHistory().catch(() => []);
       const date = new Date(now);
       const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history, random: Math.random }) ?? SCENES[0];
       setScene(next);
       setLeft(d.seconds);
-      await Promise.all([
-        store.append({ type: "attempt", feed, at: now }),
-        store.setSceneHistory([...history, next.id].slice(-HISTORY_SIZE)),
-      ]);
+      await Promise.all([attempt, store.setSceneHistory([...history, next.id].slice(-HISTORY_SIZE))]);
     })()
       .catch(() => undefined)
       .finally(() => setPhase((p) => (p === "loading" ? "pausing" : p)));
@@ -58,5 +56,6 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     await store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) }).catch(() => undefined);
   };
 
-  return { scene, decision, phase, left, changeMind, openAnyway };
+  const total = decision?.action === "pause" ? decision.seconds : settings.pauseSeconds;
+  return { scene, decision, phase, left, total, passMinutes: settings.passMinutes, changeMind, openAnyway };
 }

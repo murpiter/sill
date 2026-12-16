@@ -28,7 +28,8 @@ export function pickScene<T extends SceneMeta>(catalog: readonly T[], c: PickCon
   const last = c.history.at(-1);
   const lastKind = catalog.find((s) => s.id === last)?.kind;
   const start = lastKind ? (KINDS.indexOf(lastKind) + 1) % KINDS.length : Math.floor(c.random() * KINDS.length);
-  const recent = new Set(c.history.slice(-Math.min(avoidLast, catalog.length - 1)));
+  const n = Math.min(avoidLast, catalog.length - 1);
+  const recent = new Set(n > 0 ? c.history.slice(-n) : []);
 
   for (const kind of [...KINDS.slice(start), ...KINDS.slice(0, start)]) {
     const fresh = catalog.filter((s) => s.kind === kind && !recent.has(s.id));
