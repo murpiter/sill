@@ -94,7 +94,7 @@ export function createStage(x: Ctx, painting: CanvasImageSource, layers: readonl
       const dt = Math.min(Math.max(t - last, 0), 0.05);
       last = t;
       const { width: w, height: h } = x.canvas;
-      const s = 1.05 + 0.03 * Math.sin(t / 14);
+      const s = 1.06 + 0.03 * Math.sin(t / 14);
       x.drawImage(painting, (w - w * s) / 2 + Math.sin(t / 19) * w * 0.012, (h - h * s) / 2, w * s, h * s);
       for (const d of draws) d(x, w, h, t, dt);
       if (a > 0) {
