@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+__pycache__/
+.venv/
+.pytest_cache/
+*.log
+.env
+.DS_Store
