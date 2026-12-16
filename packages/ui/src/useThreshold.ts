@@ -62,17 +62,21 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     finishing.current = true;
     const at = Date.now();
     store.append(pull ? { type: "wave_done", at, pull } : { type: "wave_done", at }).catch(() => undefined);
-    if (then === "open") return openAnyway(true);
+    if (then === "open") return open();
     setPhase("small");
     store.append({ type: "changed_mind", feed, at }).catch(() => undefined);
-    const events = (await soon(store.list(0))) ?? [];
-    setToday(PROGRAM[programState(events, at).day - 1]);
+    const events = await soon(store.list(0));
+    if (events) setToday(PROGRAM[programState(events, at).day - 1]);
+  };
+
+  const openAnyway = () => {
+    if (phase === "ready") void open();
   };
 
   const opening = useRef(false);
   /** The pass is stored before "opened" so that whoever opens the feed next already sees it. */
-  const openAnyway = async (afterWave = false) => {
-    if ((phase !== "ready" && !(afterWave && phase === "wave")) || opening.current) return;
+  const open = async () => {
+    if (opening.current) return;
     opening.current = true;
     const at = Date.now();
     await soon(store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) }));
@@ -80,5 +84,5 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
   };
 
   const total = decision?.action === "pause" ? decision.seconds : settings.pauseSeconds;
-  return { scene, decision, phase, left, total, today, passMinutes: settings.passMinutes, changeMind, openAnyway: () => openAnyway(), rideWave, leaveWave, finishWave };
+  return { scene, decision, phase, left, total, today, passMinutes: settings.passMinutes, changeMind, openAnyway, rideWave, leaveWave, finishWave };
 }

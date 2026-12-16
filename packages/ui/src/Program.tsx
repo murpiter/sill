@@ -8,7 +8,7 @@ export function Program({ store }: { store: LocalStore }) {
   /** Days marked on this page; kept apart so a slow or failed read never takes them back. */
   const [marked, setMarked] = useState<SillEvent[]>([]);
   const [now, setNow] = useState(Date.now);
-  const heading = useRef<HTMLParagraphElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
     const loaded = await soon(store.list(0));
@@ -45,8 +45,8 @@ export function Program({ store }: { store: LocalStore }) {
 
   return (
     <main className="threshold program">
-      <section className="panel">
-        <p className="line" ref={heading} tabIndex={-1}>{state.finished ? "Thirty days, done" : `Day ${state.day}`}</p>
+      <section className="panel" aria-live="polite">
+        <h1 className="line" ref={heading} tabIndex={-1}>{state.finished ? "Thirty days, done" : `Day ${state.day}`}</h1>
         <ol className="path" role="img" aria-label={`${state.done} of ${PROGRAM_DAYS} days done`}>
           {Array.from({ length: PROGRAM_DAYS }, (_, i) => (
             <li key={i} aria-hidden="true" className={i < state.done ? "done" : i === state.done && !state.doneToday ? "today" : ""} />

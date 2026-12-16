@@ -5,7 +5,7 @@ body { margin: 0; background: var(--bg); color: var(--paper); font-family: Manro
 .scene { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; }
 .scene img, .scene canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .panel { padding: 28px 24px 36px; display: flex; flex-direction: column; gap: 18px; }
-.line { margin: 0; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
+.line { margin: 0; font-weight: 400; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
 .sub { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .breath { height: 3px; background: #2a302c; border-radius: 2px; overflow: hidden; }
 .breath span { display: block; height: 100%; background: var(--warm); transform-origin: left; transition: transform 1s linear; }
