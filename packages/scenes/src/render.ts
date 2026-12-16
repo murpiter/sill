@@ -1,16 +1,17 @@
-import { LIGHT, flicker, makeFlakes, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
+import { LIGHT, SWAY, flicker, makeFlakes, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
 import type { TimeOfDay } from "./time";
 
 type Ctx = CanvasRenderingContext2D;
 type Draw = (x: Ctx, w: number, h: number, t: number, dt: number) => void;
 
 function glow(x: Ctx, w: number, h: number, [cx, cy]: Point, radius: number, [r, g, b]: Rgb, a: number) {
-  const grad = x.createRadialGradient(cx * w, cy * h, 0, cx * w, cy * h, radius * w);
+  const R = radius * w;
+  const grad = x.createRadialGradient(cx * w, cy * h, 0, cx * w, cy * h, R);
   grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
   grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
   x.globalCompositeOperation = "lighter";
   x.fillStyle = grad;
-  x.fillRect(0, 0, w, h);
+  x.fillRect(cx * w - R, cy * h - R, 2 * R, 2 * R);
   x.globalCompositeOperation = "source-over";
 }
 
@@ -19,12 +20,12 @@ function layer(l: Layer, random: () => number): Draw {
     case "snow": {
       const flakes = makeFlakes(l.count, random);
       return (x, w, h, t, dt) => {
-        stepFlakes(flakes, dt, t, random);
+        stepFlakes(flakes, dt, random);
         x.fillStyle = "rgb(240,244,250)";
         for (const f of flakes) {
           x.globalAlpha = 0.3 + f.size * 0.6;
           x.beginPath();
-          x.arc(f.x * w, f.y * h, (f.size * 2.4 * w) / 900, 0, Math.PI * 2);
+          x.arc((f.x + Math.sin(t * 0.6 + f.phase) * SWAY) * w, f.y * h, (f.size * 2.4 * w) / 900, 0, Math.PI * 2);
           x.fill();
         }
         x.globalAlpha = 1;

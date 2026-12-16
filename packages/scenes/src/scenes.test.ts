@@ -50,9 +50,9 @@ describe("layers", () => {
   it("keeps every flake on the painting however long it snows", () => {
     const random = seq(0.3);
     const flakes = makeFlakes(50, random);
-    for (let t = 0; t < 600; t += 0.05) stepFlakes(flakes, 0.05, t, random);
+    for (let t = 0; t < 600; t += 0.05) stepFlakes(flakes, 0.05, random);
     expect(flakes).toHaveLength(50);
-    expect(flakes.every((f) => f.y >= 0 && f.y <= 1)).toBe(true);
+    expect(flakes.every((f) => f.y >= 0 && f.y <= 1 && f.x >= 0 && f.x <= 1)).toBe(true);
   });
 
   it("keeps candle flicker between half and full", () => {

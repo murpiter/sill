@@ -21,16 +21,16 @@ export interface Flake {
 }
 
 const FALL = 0.03;
-const SWAY = 0.0004;
+/** Horizontal sway of a flake, as a fraction of the width. */
+export const SWAY = 0.01;
 
 export const makeFlakes = (count: number, random: () => number): Flake[] =>
   Array.from({ length: count }, () => ({ x: random(), y: random(), size: 0.4 + random() * 0.6, phase: random() * 6 }));
 
 /** Moves flakes in place; larger flakes fall faster, and a flake leaving the bottom re-enters at the top. */
-export function stepFlakes(flakes: Flake[], dt: number, t: number, random: () => number) {
+export function stepFlakes(flakes: Flake[], dt: number, random: () => number) {
   for (const f of flakes) {
     f.y += FALL * f.size * dt;
-    f.x += Math.sin(t * 0.6 + f.phase) * SWAY;
     if (f.y > 1) {
       f.y -= 1;
       f.x = random();

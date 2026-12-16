@@ -16,7 +16,7 @@ export function Threshold({ feed, store }: { feed: FeedId; store: LocalStore }) 
 
   return (
     <main className="threshold">
-      <SceneCanvas scene={scene} />
+      <SceneCanvas key={scene.id} scene={scene} />
       <section className="panel" aria-live="polite">
         {phase === "changed" && <p className="line">{scene.after}</p>}
         {phase === "opened" && <p className="line">Go gently. I’ll tap on the window in {passMinutes} minutes.</p>}

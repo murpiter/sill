@@ -10,7 +10,10 @@ export function SceneCanvas({ scene }: { scene: Scene }) {
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return setStill(true);
+    if (!canvas || !ctx) {
+      setStill(true);
+      return;
+    }
 
     let frame = 0;
     let stopped = false;
@@ -21,7 +24,11 @@ export function SceneCanvas({ scene }: { scene: Scene }) {
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const start = performance.now();
       const draw = (now: number) => {
-        const h = Math.round(canvas.clientHeight * devicePixelRatio);
+        const h = Math.round(Math.min(canvas.clientHeight * devicePixelRatio, img.naturalHeight));
+        if (h === 0) {
+          frame = requestAnimationFrame(draw);
+          return;
+        }
         const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
         if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
         stage.frame((now - start) / 1000);
