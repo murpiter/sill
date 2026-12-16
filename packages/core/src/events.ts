@@ -3,6 +3,21 @@ export type FeedId = (typeof FEEDS)[number];
 
 export const isFeed = (v: unknown): v is FeedId => FEEDS.includes(v as FeedId);
 
+export const FEED_HOSTS: Record<FeedId, string> = { instagram: "instagram.com", youtube: "youtube.com", tiktok: "tiktok.com" };
+
+/** The feed a web address belongs to: https only, the site itself or its subdomains. */
+export function feedOf(address: string): FeedId | null {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname;
+  return FEEDS.find((f) => host === FEED_HOSTS[f] || host.endsWith(`.${FEED_HOSTS[f]}`)) ?? null;
+}
+
 export type SillEvent =
   | { type: "attempt"; feed: FeedId; at: number }
   | { type: "changed_mind"; feed: FeedId; at: number }

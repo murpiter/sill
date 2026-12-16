@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Sill",
+  "version": "0.1.0",
+  "description": "A gentle pause before Instagram, YouTube and TikTok.",
+  "permissions": [
+    "webNavigation"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  }
+}

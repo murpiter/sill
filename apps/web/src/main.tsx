@@ -1,11 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { IdbStore, isFeed } from "@sill/core";
-import { Threshold } from "./Threshold";
+import { Threshold } from "@sill/ui";
 import "@fontsource/cormorant-garamond/400.css";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
-import "./styles.css";
+import "@sill/ui/styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing");

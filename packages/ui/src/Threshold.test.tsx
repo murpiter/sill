@@ -88,4 +88,17 @@ describe("Threshold", () => {
     await screen.findByRole("button", { name: /changed my mind/i });
     expect(await read()).toEqual(["a", "b"]);
   });
+
+  it("proceeds only after the pass is stored", async () => {
+    const store = new MemoryStore();
+    const seen: string[][] = [];
+    const onProceed = vi.fn(() => void store.list().then((e) => seen.push(e.map((x) => x.type))));
+    render(<Threshold feed="youtube" store={store} onProceed={onProceed} />);
+    const open = await screen.findByRole("button", { name: /open youtube anyway/i });
+    for (let i = 0; i < 10; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.click(open);
+    fireEvent.click(open);
+    await waitFor(() => expect(seen).toEqual([["attempt", "opened_anyway"]]));
+    expect(onProceed).toHaveBeenCalledTimes(1);
+  });
 });

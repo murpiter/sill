@@ -55,11 +55,14 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     await store.append({ type: "changed_mind", feed, at: Date.now() }).catch(() => undefined);
   };
 
+  const opening = useRef(false);
+  /** The pass is stored before "opened" so that whoever opens the feed next already sees it. */
   const openAnyway = async () => {
-    if (phase !== "ready") return;
-    setPhase("opened");
+    if (phase !== "ready" || opening.current) return;
+    opening.current = true;
     const at = Date.now();
     await store.append({ type: "opened_anyway", feed, at, passUntil: passUntil(at, settings) }).catch(() => undefined);
+    setPhase("opened");
   };
 
   const total = decision?.action === "pause" ? decision.seconds : settings.pauseSeconds;
