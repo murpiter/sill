@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryStore, type LocalStore } from "@sill/core";
+import type { LocalStore } from "@sill/core";
+import { MemoryStore } from "@sill/core/testing";
 import { Threshold } from "./Threshold";
 
 describe("Threshold", () => {
@@ -59,6 +60,14 @@ describe("Threshold", () => {
     const broken: LocalStore = { append: fail, list: fail, getSceneHistory: fail, setSceneHistory: fail, eraseAll: fail };
     render(<Threshold feed="tiktok" store={broken} />);
     expect(await screen.findByRole("button", { name: /changed my mind/i })).toBeTruthy();
+  });
+
+  it("still pauses when storage never answers", async () => {
+    const hang = () => new Promise<never>(() => undefined);
+    const stuck: LocalStore = { append: hang, list: hang, getSceneHistory: hang, setSceneHistory: hang, eraseAll: hang };
+    render(<Threshold feed="tiktok" store={stuck} />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByRole("button", { name: /changed my mind/i })).toBeTruthy();
   });
 
   it("still pauses when only writes fail", async () => {

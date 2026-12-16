@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS as s, MemoryStore, decide, isFeed, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
+import { DEFAULT_SETTINGS as s, decide, isFeed, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
 
 const MIN = 60_000;
 const attempt = (at: number): SillEvent => ({ type: "attempt", feed: "tiktok", at });
@@ -61,18 +61,5 @@ describe("decide", () => {
     const ev: SillEvent[] = [attempt(0), attempt(MIN), { type: "wave_done", at: 2 * MIN }];
     expect(decide(ev, "tiktok", 3 * MIN, s)).toMatchObject({ offerWave: false });
     expect(decide([...ev, attempt(4 * MIN), attempt(5 * MIN)], "tiktok", 6 * MIN, s)).toMatchObject({ offerWave: true });
-  });
-});
-
-describe("MemoryStore", () => {
-  it("orders events and erases everything at once", async () => {
-    const st = new MemoryStore();
-    await st.append(attempt(20));
-    await st.append(attempt(10));
-    await st.setSceneHistory(["a"]);
-    expect((await st.list()).map((e) => e.at)).toEqual([10, 20]);
-    await st.eraseAll();
-    expect(await st.list()).toEqual([]);
-    expect(await st.getSceneHistory()).toEqual([]);
   });
 });

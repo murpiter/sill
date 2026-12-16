@@ -4,10 +4,14 @@ import { pickScene, season, timeOfDay } from "@sill/scenes";
 import { SCENES, type Scene } from "./scenes";
 
 const HISTORY_SIZE = 12;
+const READ_TIMEOUT_MS = 500;
+
+const orTimeout = <T,>(p: Promise<T>, fallback: T) =>
+  Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), READ_TIMEOUT_MS))]);
 
 export type Phase = "loading" | "allowed" | "pausing" | "ready" | "changed" | "opened";
 
-/** One visit to the Threshold: decides, records the attempt once, runs the pause. Storage failures still show the pause. */
+/** One visit to the Threshold: decides, records the attempt once, runs the pause. Slow or failing storage still shows the pause. */
 export function useThreshold(feed: FeedId, store: LocalStore) {
   const started = useRef(false);
   const [scene, setScene] = useState<Scene>(SCENES[0]);
@@ -20,20 +24,19 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     started.current = true;
     void (async () => {
       const now = Date.now();
-      const d = decide(await store.list(lookbackStart(now, settings)), feed, now, settings);
+      const d = decide(await orTimeout(store.list(lookbackStart(now, settings)), []), feed, now, settings);
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");
 
-      const attempt = store.append({ type: "attempt", feed, at: now }).catch(() => undefined);
-      const history = await store.getSceneHistory().catch(() => []);
+      const history = await orTimeout(store.getSceneHistory(), []);
       const date = new Date(now);
       const next = pickScene(SCENES, { time: timeOfDay(date), season: season(date), history, random: Math.random }) ?? SCENES[0];
       setScene(next);
       setLeft(d.seconds);
-      await Promise.all([attempt, store.setSceneHistory([...history, next.id].slice(-HISTORY_SIZE))]);
-    })()
-      .catch(() => undefined)
-      .finally(() => setPhase((p) => (p === "loading" ? "pausing" : p)));
+      setPhase("pausing");
+      store.append({ type: "attempt", feed, at: now }).catch(() => undefined);
+      store.setSceneHistory([...history, next.id].slice(-HISTORY_SIZE)).catch(() => undefined);
+    })();
   }, [feed, store]);
 
   useEffect(() => {
