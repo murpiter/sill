@@ -48,6 +48,7 @@ describe("Program", () => {
 
   it("moves on when the page comes back on a new day", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 1, 12));
     const store = new MemoryStore();
     render(<Program store={store} />);
     fireEvent.click(await screen.findByRole("button", { name: "Done for today" }));
