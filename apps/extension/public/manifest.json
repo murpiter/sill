@@ -6,6 +6,11 @@
   "permissions": [
     "webNavigation"
   ],
+  "host_permissions": [
+    "https://*.instagram.com/*",
+    "https://*.youtube.com/*",
+    "https://*.tiktok.com/*"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"

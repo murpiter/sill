@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, type Decision, type FeedId, type LocalStore } from "@sill/core";
+import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, readSoon, type Decision, type FeedId, type LocalStore } from "@sill/core";
 import { RECENT_SCENES, pickScene, season, timeOfDay } from "@sill/scenes";
 import { SCENES, type Scene } from "./scenes";
-
-const READ_TIMEOUT_MS = 500;
-
-/** Resolves to null if the read fails or takes too long. */
-function read<T>(p: Promise<T>): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((r) => (timer = setTimeout(() => r(null), READ_TIMEOUT_MS)));
-  return Promise.race([p.catch(() => null), timeout]).finally(() => clearTimeout(timer));
-}
 
 export type Phase = "loading" | "allowed" | "pausing" | "ready" | "changed" | "opened";
 
@@ -27,7 +18,7 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     started.current = true;
     void (async () => {
       const now = Date.now();
-      const [events, history] = await Promise.all([read(store.list(lookbackStart(now, settings))), read(store.getSceneHistory())]);
+      const [events, history] = await Promise.all([readSoon(store.list(lookbackStart(now, settings))), readSoon(store.getSceneHistory())]);
       const d = decide(events ?? [], feed, now, settings);
       setDecision(d);
       if (d.action === "allow") return setPhase("allowed");

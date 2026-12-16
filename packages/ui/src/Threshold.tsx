@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { FeedId, LocalStore } from "@sill/core";
 import { SceneCanvas } from "./SceneCanvas";
 import { useThreshold } from "./useThreshold";
@@ -12,11 +12,14 @@ interface Props {
 
 export function Threshold({ feed, store, onProceed }: Props) {
   const { scene, decision, phase, left, total, passMinutes, changeMind, openAnyway } = useThreshold(feed, store);
-  const proceed = phase === "allowed" || phase === "opened";
+  const proceeded = useRef(false);
 
   useEffect(() => {
-    if (proceed) onProceed?.();
-  }, [proceed, onProceed]);
+    if ((phase === "allowed" || phase === "opened") && !proceeded.current) {
+      proceeded.current = true;
+      onProceed?.();
+    }
+  }, [phase, onProceed]);
 
   if (phase === "loading") return <main className="threshold" aria-busy="true" />;
   if (phase === "allowed") {
