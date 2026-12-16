@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Tabs, returnAddress, thresholdFor } from "./route";
+import { Tabs, proceedAddress, returnAddress, thresholdFor } from "./route";
 
 const page = "chrome-extension://id/threshold.html";
 
@@ -30,29 +30,55 @@ describe("returnAddress", () => {
   });
 });
 
+describe("proceedAddress", () => {
+  it("accepts only a feed address", () => {
+    expect(proceedAddress({ proceed: "https://www.tiktok.com/" })).toBe("https://www.tiktok.com/");
+    for (const m of [{ proceed: "https://evil.example/" }, { proceed: 1 }, {}, null, "https://www.tiktok.com/"])
+      expect(proceedAddress(m)).toBeNull();
+  });
+});
+
 describe("Tabs", () => {
-  it("checks entering a feed from anywhere else, but not moving inside it", () => {
-    const tabs = new Tabs();
-    expect(tabs.entering(1, "https://www.youtube.com/")).toBe(true);
-    tabs.committed(1, "https://www.youtube.com/");
-    expect(tabs.entering(1, "https://m.youtube.com/shorts/x")).toBe(false);
-    expect(tabs.entering(1, "https://www.tiktok.com/")).toBe(true);
-    expect(tabs.entering(2, "https://www.youtube.com/")).toBe(true);
-  });
+  const yt = "https://www.youtube.com/";
 
-  it("checks again after the tab has left the feed", () => {
+  it("checks entering a feed, not moving inside it, and again after leaving", () => {
     const tabs = new Tabs();
-    tabs.committed(1, "https://www.youtube.com/");
+    expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
+    tabs.committed(1, yt);
+    expect(tabs.beforeNavigate(1, "https://m.youtube.com/shorts/x", false)).toBe(false);
+    expect(tabs.beforeNavigate(1, "https://www.tiktok.com/", false)).toBe(true);
     tabs.committed(1, "https://www.google.com/");
-    expect(tabs.entering(1, "https://www.youtube.com/")).toBe(true);
+    expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
   });
 
-  it("survives the worker sleeping through its snapshot", () => {
+  it("lets the Threshold's own navigation through once", () => {
     const tabs = new Tabs();
-    tabs.committed(1, "https://www.instagram.com/");
+    tabs.letThrough(1);
+    expect(tabs.beforeNavigate(1, yt, false)).toBe(false);
+    expect(tabs.beforeNavigate(1, yt, false)).toBe(true);
+  });
+
+  it("checks a prerendered feed when it is shown, even after the worker slept", () => {
+    const tabs = new Tabs();
+    tabs.committed(1, "https://www.google.com/");
+    expect(tabs.beforeNavigate(1, yt, true)).toBe(false);
     const woken = new Tabs(tabs.snapshot());
-    expect(woken.entering(1, "https://www.instagram.com/reels/")).toBe(false);
-    woken.forget(1);
-    expect(woken.entering(1, "https://www.instagram.com/")).toBe(true);
+    expect(woken.updated(1, yt)).toBe(true);
+    expect(woken.updated(1, yt)).toBe(false);
+  });
+
+  it("ignores a prerender inside the feed the tab is already in", () => {
+    const tabs = new Tabs();
+    tabs.committed(1, yt);
+    tabs.beforeNavigate(1, "https://www.youtube.com/watch?v=a", true);
+    expect(tabs.updated(1, "https://www.youtube.com/watch?v=a")).toBe(false);
+  });
+
+  it("forgets closed tabs", () => {
+    const tabs = new Tabs();
+    tabs.committed(1, yt);
+    tabs.letThrough(1);
+    tabs.forget(1);
+    expect(tabs.snapshot()).toEqual({ where: {}, prerendered: {}, letThrough: [] });
   });
 });

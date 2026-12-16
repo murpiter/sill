@@ -14,33 +14,75 @@ export function returnAddress(search: string): { to: string; feed: FeedId } | nu
   return feed ? { to, feed } : null;
 }
 
-export type Where = Record<number, FeedId | null>;
+/** The feed address in a "proceed" message from the Threshold page, if it is one. */
+export function proceedAddress(message: unknown): string | null {
+  const to = (message as { proceed?: unknown } | null)?.proceed;
+  return typeof to === "string" && feedOf(to) ? to : null;
+}
+
+export interface TabsState {
+  /** The feed of each tab's current page. */
+  where: Record<number, FeedId | null>;
+  /** Tabs holding a prerendered feed that may be shown without a navigation. */
+  prerendered: Record<number, FeedId>;
+  /** Tabs the Threshold just let through. */
+  letThrough: number[];
+}
+
+const empty = (): TabsState => ({ where: {}, prerendered: {}, letThrough: [] });
 
 /**
- * The feed each tab's current page belongs to, so that only entering a feed is checked
- * and moving around inside the feed a tab is already in is not.
+ * Decides which tab changes need a check: only entering a feed, never moving inside the feed a tab is already in,
+ * and never the navigation the Threshold itself started. Plain data, so it can be saved while the worker sleeps.
  */
 export class Tabs {
-  private where: Map<number, FeedId | null>;
+  private s: TabsState;
 
-  constructor(saved: Where = {}) {
-    this.where = new Map(Object.entries(saved).map(([id, feed]) => [Number(id), feed]));
+  constructor(saved?: Partial<TabsState>) {
+    this.s = { ...empty(), ...saved };
   }
 
-  entering(tabId: number, address: string): boolean {
+  private entering(tabId: number, feed: FeedId | null) {
+    return feed !== null && feed !== (this.s.where[tabId] ?? null);
+  }
+
+  beforeNavigate(tabId: number, address: string, prerender: boolean): boolean {
     const feed = feedOf(address);
-    return feed !== null && feed !== (this.where.get(tabId) ?? null);
+    if (prerender) {
+      if (feed) this.s.prerendered[tabId] = feed;
+      return false;
+    }
+    if (this.s.letThrough.includes(tabId)) {
+      this.s.letThrough = this.s.letThrough.filter((id) => id !== tabId);
+      return false;
+    }
+    return this.entering(tabId, feed);
+  }
+
+  /** An address change without a navigation: the only sign that a prerendered feed is shown. */
+  updated(tabId: number, address: string): boolean {
+    const feed = feedOf(address);
+    if (!feed || this.s.prerendered[tabId] !== feed) return false;
+    this.s.prerendered = Object.fromEntries(Object.entries(this.s.prerendered).filter(([id]) => Number(id) !== tabId));
+    const entering = this.entering(tabId, feed);
+    this.s.where[tabId] = feed;
+    return entering;
   }
 
   committed(tabId: number, address: string) {
-    this.where.set(tabId, feedOf(address));
+    this.s.where[tabId] = feedOf(address);
+  }
+
+  letThrough(tabId: number) {
+    this.s.letThrough = [...this.s.letThrough, tabId];
   }
 
   forget(tabId: number) {
-    this.where.delete(tabId);
+    const keep = <T,>(r: Record<number, T>) => Object.fromEntries(Object.entries(r).filter(([id]) => Number(id) !== tabId));
+    this.s = { where: keep(this.s.where), prerendered: keep(this.s.prerendered), letThrough: this.s.letThrough.filter((id) => id !== tabId) };
   }
 
-  snapshot(): Where {
-    return Object.fromEntries(this.where);
+  snapshot(): TabsState {
+    return structuredClone(this.s);
   }
 }
