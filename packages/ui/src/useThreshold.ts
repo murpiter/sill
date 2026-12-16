@@ -56,8 +56,10 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     if (phase === "wave") setPhase(left > 0 ? "pausing" : "ready");
   };
 
+  const finishing = useRef(false);
   const finishWave = async (pull: Pull | undefined, then: "small" | "open") => {
-    if (phase !== "wave") return;
+    if (phase !== "wave" || finishing.current) return;
+    finishing.current = true;
     const at = Date.now();
     store.append(pull ? { type: "wave_done", at, pull } : { type: "wave_done", at }).catch(() => undefined);
     if (then === "open") return openAnyway(true);

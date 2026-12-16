@@ -31,19 +31,20 @@ interface Props {
 
 /** About a minute of riding the pull out, then an optional note on what pulled. */
 export function Wave({ feed, onFinish, onLeave }: Props) {
+  const [since] = useState(() => performance.now());
   const [seconds, setSeconds] = useState(0);
   const [pull, setPull] = useState<Pull>();
   const passed = seconds >= CUES.length * BREATH_SECONDS;
 
   useEffect(() => {
     if (passed) return;
-    const t = setTimeout(() => setSeconds((s) => s + 1), 1000);
+    const t = setTimeout(() => setSeconds((performance.now() - since) / 1000), 250);
     return () => clearTimeout(t);
-  }, [seconds, passed]);
+  }, [seconds, passed, since]);
 
   return (
     <main className="threshold">
-      <SceneCanvas scene={WAVE_SCENE} />
+      <SceneCanvas scene={WAVE_SCENE} since={since} />
       <section className="panel" aria-live="polite">
         {passed ? (
           <>
@@ -57,16 +58,16 @@ export function Wave({ feed, onFinish, onLeave }: Props) {
             </div>
             <p className="sub">You can skip this. Your answer stays on this device.</p>
             <div className="actions">
-              <button className="primary" onClick={() => onFinish(pull, "small")}>Something small instead</button>
+              <button className="primary" autoFocus onClick={() => onFinish(pull, "small")}>Something small instead</button>
               <button className="quiet" onClick={() => onFinish(pull, "open")}>Open {feed} anyway</button>
             </div>
           </>
         ) : (
           <>
             <p className="line">{CUES[Math.floor(seconds / BREATH_SECONDS)]}</p>
-            <p className="sub">{breathingIn(seconds) ? "Breathe in with the wave…" : "…and out, as it settles."}</p>
+            <p className="sub" aria-hidden="true">{breathingIn(seconds) ? "Breathe in with the wave…" : "…and out, as it settles."}</p>
             <div className="actions">
-              <button className="quiet" onClick={onLeave}>Enough, go back</button>
+              <button className="quiet" autoFocus onClick={onLeave}>Enough, go back</button>
             </div>
           </>
         )}

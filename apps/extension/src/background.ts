@@ -50,3 +50,5 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   void update((t) => t.letThrough(tabId)).finally(() => respond(true));
   return true;
 });
+
+chrome.action.onClicked.addListener(() => void chrome.tabs.create({ url: page }));

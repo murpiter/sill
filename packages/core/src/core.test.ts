@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, isPull, programState, pullCounts, lookbackStart, normalizeSettings, passUntil, type Pull, type SillEvent } from "./index";
+import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, programState, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
 
 const MIN = 60_000;
 const attempt = (at: number): SillEvent => ({ type: "attempt", feed: "tiktok", at });
@@ -75,33 +75,24 @@ describe("decide", () => {
 });
 
 describe("programState", () => {
-  const day = (n: number, at: number): SillEvent => ({ type: "day_done", day: n, at });
+  const day = (at: number): SillEvent => ({ type: "day_done", at });
   const D = 24 * 60 * MIN;
   const noon = new Date(2026, 11, 1, 12).getTime();
 
   it("starts at day one", () => {
-    expect(programState([], noon)).toEqual({ day: 1, doneToday: false, finished: false });
+    expect(programState([], noon)).toEqual({ day: 1, done: 0, doneToday: false, finished: false });
   });
 
   it("moves on by days done, not days passed, and keeps a gap free", () => {
-    const ev = [day(1, noon), day(2, noon + D)];
-    expect(programState(ev, noon + D)).toEqual({ day: 3, doneToday: true, finished: false });
-    expect(programState(ev, noon + 20 * D)).toEqual({ day: 3, doneToday: false, finished: false });
+    const ev = [day(noon), day(noon + D)];
+    expect(programState(ev, noon + D)).toEqual({ day: 2, done: 2, doneToday: true, finished: false });
+    expect(programState(ev, noon + 20 * D)).toEqual({ day: 3, done: 2, doneToday: false, finished: false });
   });
 
-  it("counts a repeated day once, ignores the future, and stops at thirty", () => {
-    expect(programState([day(1, noon), day(1, noon + D)], noon + D).day).toBe(2);
-    expect(programState([day(1, noon + D)], noon).day).toBe(1);
-    const all = Array.from({ length: 31 }, (_, i) => day(i + 1, noon + i * D));
-    expect(programState(all, noon + 40 * D)).toMatchObject({ day: 30, finished: true });
-  });
-});
-
-describe("pullCounts", () => {
-  it("counts named pulls, most frequent first", () => {
-    const wave = (pull?: Pull): SillEvent => (pull ? { type: "wave_done", at: 0, pull } : { type: "wave_done", at: 0 });
-    expect(pullCounts([wave("habit"), wave("bored"), wave("habit"), wave()])).toEqual([["habit", 2], ["bored", 1]]);
-    expect(isPull("habit")).toBe(true);
-    expect(isPull("<b>")).toBe(false);
+  it("counts one day per date, ignores the future, and stops at thirty", () => {
+    expect(programState([day(noon), day(noon + MIN)], noon + D).done).toBe(1);
+    expect(programState([day(noon + D)], noon).done).toBe(0);
+    const all = Array.from({ length: 31 }, (_, i) => day(noon + i * D));
+    expect(programState(all, noon + 40 * D)).toMatchObject({ day: 30, done: 30, finished: true });
   });
 });

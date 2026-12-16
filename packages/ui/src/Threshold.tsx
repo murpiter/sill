@@ -57,7 +57,7 @@ export function Threshold({ feed, store, onProceed }: Props) {
               <span style={{ transform: `scaleX(${1 - left / total})` }} />
             </div>
             <div className="actions">
-              <button className="primary" onClick={changeMind}>I changed my mind</button>
+              <button className="primary" autoFocus onClick={changeMind}>I changed my mind</button>
               <button className="quiet" onClick={openAnyway} disabled={phase !== "ready"}>
                 Open {feed} anyway{phase === "pausing" ? ` · ${left}` : ""}
               </button>

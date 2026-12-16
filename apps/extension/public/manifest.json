@@ -9,6 +9,9 @@
     "tabs",
     "storage"
   ],
+  "action": {
+    "default_title": "Sill: thirty days"
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"

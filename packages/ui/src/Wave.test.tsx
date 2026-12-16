@@ -14,13 +14,13 @@ async function pulledStore() {
 }
 
 const tick = async (seconds: number) => {
-  for (let i = 0; i < seconds; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+  for (let i = 0; i < seconds * 4; i++) await act(() => vi.advanceTimersByTimeAsync(250));
 };
 
 const types = async (store: MemoryStore) => (await store.list()).map((e) => e.type);
 
 describe("Wave", () => {
-  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "Date", "performance"] }));
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
@@ -67,6 +67,18 @@ describe("Wave", () => {
     const wave = (await store.list()).find((e) => e.type === "wave_done");
     expect(wave && "pull" in wave).toBe(false);
     expect((await types(store)).at(-1)).toBe("opened_anyway");
+  });
+
+  it("records one outcome when both endings are clicked at once", async () => {
+    const store = await pulledStore();
+    const onProceed = vi.fn();
+    render(<Threshold feed="tiktok" store={store} onProceed={onProceed} />);
+    fireEvent.click(await screen.findByRole("button", { name: /ride the wave/i }));
+    await tick(60);
+    fireEvent.click(screen.getByRole("button", { name: /open tiktok anyway/i }));
+    fireEvent.click(screen.getByRole("button", { name: /something small instead/i }));
+    await waitFor(() => expect(onProceed).toHaveBeenCalledTimes(1));
+    expect(await types(store)).toEqual(["attempt", "attempt", "attempt", "attempt", "wave_done", "opened_anyway"]);
   });
 
   it("leaving early records nothing and returns to the pause", async () => {

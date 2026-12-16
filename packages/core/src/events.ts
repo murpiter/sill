@@ -22,14 +22,13 @@ export function feedOf(address: string): FeedId | null {
 export const PULLS = ["bored", "tired", "lonely", "avoiding", "habit", "anxious"] as const;
 export type Pull = (typeof PULLS)[number];
 
-export const isPull = (v: unknown): v is Pull => PULLS.includes(v as Pull);
 
 export type SillEvent =
   | { type: "attempt"; feed: FeedId; at: number }
   | { type: "changed_mind"; feed: FeedId; at: number }
   | { type: "opened_anyway"; feed: FeedId; at: number; passUntil: number }
   | { type: "wave_done"; at: number; pull?: Pull }
-  | { type: "day_done"; day: number; at: number };
+  | { type: "day_done"; at: number };
 
 /** Everything the app keeps about a person. `eraseAll` must remove all of it. */
 export interface LocalStore {
