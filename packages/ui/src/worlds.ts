@@ -8,6 +8,8 @@ export interface World {
   title: string;
   /** How long it takes, as shown on the choice. */
   takes: string;
+  /** The world's colour, as a CSS background for its round seal. */
+  seal: string;
   /** What it leaves on the sill, said at the end. */
   keepsake: string;
   steps: readonly { title: string; text: string }[];
@@ -35,6 +37,7 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     id: "warm-apple",
     title: "Warm apple",
     takes: "about 15 minutes, in the kitchen",
+    seal: "radial-gradient(circle at 38% 35%, #c47a5e, #6e2e24)",
     keepsake: "An apple now sits on your sill.",
     steps: WARM_APPLE_STEPS,
     painting: (step) => ({

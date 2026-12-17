@@ -20,6 +20,7 @@ describe("Program", () => {
   it("shows what finished worlds left on the sill", async () => {
     const store = new MemoryStore();
     for (const at of [1, 2]) await store.append({ type: "world_done", world: "warm-apple", at });
+    await store.append({ type: "world_done", world: "retired" as never, at: 3 });
     render(<Program store={store} />);
     expect(await screen.findByText(/warm apple ×2/i)).toBeTruthy();
   });

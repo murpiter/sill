@@ -26,6 +26,8 @@ export type Pull = (typeof PULLS)[number];
 export const WORLDS = ["warm-apple"] as const;
 export type WorldId = (typeof WORLDS)[number];
 
+export const isWorld = (v: unknown): v is WorldId => WORLDS.includes(v as WorldId);
+
 export type SillEvent =
   | { type: "attempt"; feed: FeedId; at: number }
   | { type: "changed_mind"; feed: FeedId; at: number }

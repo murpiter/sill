@@ -13,13 +13,21 @@ interface Props {
 /** A small world in steps, at the person's own pace; the painting warms as they go. */
 export function World({ world, onDone, onLeave }: Props) {
   const [since] = useState(() => performance.now());
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const heading = useRef<HTMLParagraphElement>(null);
   const last = world.steps.length - 1;
   const current = world.steps[step];
-  const shown = done ? last : step;
-  const painting = useMemo(() => world.painting(shown), [world, shown]);
+  const painting = useMemo(() => world.painting(step), [world, step]);
+  /** The ending swaps the panel under the pointer; a double click on Done must not close it at once. */
+  const [settled, setSettled] = useState(false);
+
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setSettled(true), 700);
+    return () => clearTimeout(t);
+  }, [done]);
 
   useEffect(() => heading.current?.focus(), [step, done]);
 
@@ -31,14 +39,14 @@ export function World({ world, onDone, onLeave }: Props) {
 
   return (
     <main className="threshold world">
-      <SceneCanvas scene={painting} since={since} />
+      <SceneCanvas scene={painting} since={since} seed={seed} />
       <section className="panel">
         {done ? (
           <>
             <p className="line" ref={heading} tabIndex={-1}>You’re here. And so is the world.</p>
             <p className="sub">{world.keepsake}</p>
             <div className="actions">
-              <button className="primary" onClick={onLeave}>Close</button>
+              <button className="primary" onClick={() => settled && onLeave()}>Close</button>
               <a className="quiet button" href="?">See your 30 days</a>
             </div>
           </>

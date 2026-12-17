@@ -18,6 +18,11 @@ export function Threshold({ feed, store, onProceed }: Props) {
     useThreshold(feed, store);
   /** Hides the worlds on offer: chosen "just sit", or back from a finished world. */
   const [resting, setResting] = useState(false);
+  const after = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (phase === "changed") after.current?.focus();
+  }, [phase, resting]);
   const proceeded = useRef(false);
 
   useEffect(() => {
@@ -55,14 +60,14 @@ export function Threshold({ feed, store, onProceed }: Props) {
       <section className="panel" aria-live="polite">
         {phase === "changed" && (
           <>
-            <p className="line">{scene.after}</p>
+            <p className="line" ref={after} tabIndex={-1}>{scene.after}</p>
             {!resting && (
               <>
                 <p className="sub">Want to do something instead of the feed?</p>
                 <div className="worlds">
                   {Object.values(WORLDS_BY_ID).map((w) => (
                     <button key={w.id} className="world-choice" onClick={() => enterWorld(w.id)}>
-                      <span className={`seal ${w.id}`} aria-hidden="true" />
+                      <span className="seal" style={{ background: w.seal }} aria-hidden="true" />
                       <span><b>{w.title}</b><small>{w.takes}</small></span>
                     </button>
                   ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breathPhase, breathingIn, createStage, flicker, makeFlakes, pickScene, season, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { breathPhase, breathingIn, createStage, flicker, makeFlakes, pickScene, season, seeded, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -81,6 +81,15 @@ describe("layers", () => {
     stage.frame(1);
     expect(calls.filter((c) => c.startsWith("drawImage"))).toHaveLength(2);
     expect(calls.filter((c) => c.startsWith("fillRect")).length).toBeGreaterThan(4);
+  });
+});
+
+describe("seeded", () => {
+  it("repeats for a seed and stays in [0, 1)", () => {
+    const a = Array.from({ length: 50 }, seeded(7));
+    expect(Array.from({ length: 50 }, seeded(7))).toEqual(a);
+    expect(Array.from({ length: 50 }, seeded(8))).not.toEqual(a);
+    expect(a.every((v) => v >= 0 && v < 1)).toBe(true);
   });
 });
 

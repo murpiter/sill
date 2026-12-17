@@ -105,6 +105,7 @@ describe("keepsakes", () => {
       { type: "world_done", world: "warm-apple", at: 3 },
     ];
     expect(keepsakes(ev)).toEqual([["warm-apple", 2]]);
+    expect(keepsakes([{ type: "world_done", world: "gone" as never, at: 4 }])).toEqual([]);
     expect(keepsakes([])).toEqual([]);
   });
 });

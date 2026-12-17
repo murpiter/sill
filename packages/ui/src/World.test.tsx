@@ -39,6 +39,10 @@ describe("World", () => {
     expect((await store.list()).at(-1)).toMatchObject({ type: "world_done", world: "warm-apple" });
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText(apple.keepsake)).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement?.textContent).toMatch(/good choice/i);
     expect(screen.queryByRole("button", { name: /warm apple/i })).toBeNull();
     expect(screen.getByText(/the cup is yours|good choice/i)).toBeTruthy();
   });

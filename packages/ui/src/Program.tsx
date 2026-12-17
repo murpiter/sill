@@ -60,7 +60,7 @@ export function Program({ store }: { store: LocalStore }) {
             On your sill:
             {sill.map(([id, count]) => (
               <span key={id}>
-                <span className={`seal ${id}`} aria-hidden="true" />
+                <span className="seal" style={{ background: WORLDS_BY_ID[id].seal }} aria-hidden="true" />
                 {WORLDS_BY_ID[id].title}{count > 1 ? ` ×${count}` : ""}
               </span>
             ))}

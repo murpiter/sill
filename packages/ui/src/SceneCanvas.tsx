@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { createStage, timeOfDay } from "@sill/scenes";
+import { createStage, seeded, timeOfDay } from "@sill/scenes";
 import type { Painting } from "./scenes";
 
 interface Props {
   scene: Painting;
   /** `performance.now()` the layers' clock counts from; defaults to when the painting loads. */
   since?: number;
+  /** Keeps the living layers in place when the painting changes; random when left out. */
+  seed?: number;
 }
 
 /** The painting with its living layers; a still image when canvas or motion is unavailable. */
-export function SceneCanvas({ scene, since }: Props) {
+export function SceneCanvas({ scene, since, seed }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [still, setStill] = useState(false);
 
@@ -27,7 +29,7 @@ export function SceneCanvas({ scene, since }: Props) {
     const img = new Image();
     img.onload = () => {
       if (stopped) return;
-      const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()));
+      const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()), seed === undefined ? Math.random : seeded(seed));
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const start = since ?? performance.now();
       const next = () => {
@@ -60,7 +62,7 @@ export function SceneCanvas({ scene, since }: Props) {
       cancelAnimationFrame(frame);
       resize?.disconnect();
     };
-  }, [scene, since]);
+  }, [scene, since, seed]);
 
   const position = { objectPosition: `${(scene.focus ?? 0.5) * 100}% 50%` };
 
