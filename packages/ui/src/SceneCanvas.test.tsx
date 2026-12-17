@@ -27,6 +27,7 @@ function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
   const ctx = new Proxy({}, { get: (_, k) => (k === "createRadialGradient" || k === "createLinearGradient" ? () => ({ addColorStop: vi.fn() }) : vi.fn()) });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as never);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1600);
   vi.stubGlobal("Image", image);
   vi.stubGlobal("matchMedia", () => ({ matches: reduceMotion }));
   const raf = vi.fn((cb: FrameRequestCallback) => (cb(0), 7));
@@ -40,7 +41,7 @@ function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
       constructor(cb: () => void) {
         observer.resized = cb;
       }
-      observe = () => observer.resized();
+      observe = () => queueMicrotask(() => observer.resized());
       disconnect = observer.disconnect;
     },
   );
@@ -70,7 +71,9 @@ describe("SceneCanvas", () => {
     const { raf, observer } = fakeCanvas(true);
     const { unmount } = render(<SceneCanvas scene={scene} />);
     await vi.waitFor(() => expect(raf).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(scene.alt);
+    const canvas = screen.getByRole<HTMLCanvasElement>("img");
+    expect(canvas.getAttribute("aria-label")).toBe(scene.alt);
+    expect([canvas.width, canvas.height]).toEqual([1280, 720]);
     observer.resized();
     expect(raf).toHaveBeenCalledTimes(2);
     unmount();

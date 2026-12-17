@@ -47,7 +47,7 @@ export function SceneCanvas({ scene, since }: Props) {
       if (!reduce) return next();
       // A still painting is redrawn only when its size changes; the observer also fires once on start.
       resize = new ResizeObserver(next);
-      resize.observe(canvas);
+      resize.observe(canvas, { box: "device-pixel-content-box" });
     };
     img.onerror = () => setStill(true);
     img.src = scene.image;
