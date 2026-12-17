@@ -56,15 +56,17 @@ export function Program({ store }: { store: LocalStore }) {
         </ol>
         <p className="sub">Missed days don’t erase anything. We just carry on from where you are.</p>
         {sill.length > 0 && (
-          <p className="sill">
-            On your sill:
-            {sill.map(([id, count]) => (
-              <span key={id}>
-                <span className="seal" style={{ background: WORLDS_BY_ID[id].seal }} aria-hidden="true" />
-                {WORLDS_BY_ID[id].title}{count > 1 ? ` ×${count}` : ""}
-              </span>
-            ))}
-          </p>
+          <div className="sill">
+            <span id="sill-label">On your sill:</span>
+            <ul aria-labelledby="sill-label">
+              {sill.map(([id, count]) => (
+                <li key={id}>
+                  <span className="seal" style={{ background: WORLDS_BY_ID[id].seal }} aria-hidden="true" />
+                  {WORLDS_BY_ID[id].title}{count > 1 ? ` ×${count}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {today && (
           <>

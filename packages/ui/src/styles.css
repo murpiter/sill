@@ -35,8 +35,9 @@ a.button { display: grid; place-items: center; min-height: 48px; border-radius: 
 .world-choice b { display: block; font: 500 20px/1.15 "Cormorant Garamond", serif; }
 .world-choice small { color: var(--muted); font-size: 13px; }
 .seal { width: 44px; height: 44px; border-radius: 50%; }
-.sill { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; color: var(--muted); font-size: 14px; }
-.sill > span { display: flex; align-items: center; gap: 6px; }
+.sill { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; padding: 0; color: var(--muted); font-size: 14px; }
+.sill ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; }
+.sill li { display: flex; align-items: center; gap: 6px; list-style: none; }
 .sill .seal { width: 22px; height: 22px; }
 .world .tag { display: flex; justify-content: space-between; align-items: center; }
 .dots { display: flex; gap: 8px; }

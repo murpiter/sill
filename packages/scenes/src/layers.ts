@@ -40,7 +40,7 @@ export function stepFlakes(flakes: Flake[], dt: number, random: () => number) {
   }
 }
 
-/** A repeatable random sequence in [0, 1) (mulberry32), so a redrawn stage keeps its puffs and flakes in place. */
+/** A repeatable random sequence in [0, 1) (mulberry32), so a stage rebuilt with the same seed starts from the same layout. */
 export function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {

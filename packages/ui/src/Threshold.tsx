@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FeedId, LocalStore } from "@sill/core";
 import { SceneCanvas } from "./SceneCanvas";
+import { singleClick } from "./singleClick";
 import { useThreshold } from "./useThreshold";
 import { Wave } from "./Wave";
 import { World } from "./World";
@@ -66,13 +67,13 @@ export function Threshold({ feed, store, onProceed }: Props) {
                 <p className="sub">Want to do something instead of the feed?</p>
                 <div className="worlds">
                   {Object.values(WORLDS_BY_ID).map((w) => (
-                    <button key={w.id} className="world-choice" onClick={() => enterWorld(w.id)}>
+                    <button key={w.id} className="world-choice" onClick={singleClick(() => enterWorld(w.id))}>
                       <span className="seal" style={{ background: w.seal }} aria-hidden="true" />
                       <span><b>{w.title}</b><small>{w.takes}</small></span>
                     </button>
                   ))}
                 </div>
-                <button className="quiet" onClick={() => setResting(true)}>Just sit for a while</button>
+                <button className="quiet" onClick={singleClick(() => setResting(true))}>Just sit for a while</button>
               </>
             )}
           </>
