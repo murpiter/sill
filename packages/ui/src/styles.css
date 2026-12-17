@@ -32,7 +32,7 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
   .threshold:has(.scene) .scene { position: fixed; inset: 0; width: auto; aspect-ratio: auto; }
   .threshold:has(.scene) .panel {
     position: relative; width: clamp(300px, 38vw, 440px); margin: auto max(5vw, env(safe-area-inset-right)) max(16px, 6vh, env(safe-area-inset-bottom)) auto;
-    background: #0e1210c4; backdrop-filter: blur(10px); border: 1px solid #ffffff14; border-radius: 20px;
+    background: #0e1210c4; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #ffffff14; border-radius: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) { .breath span { transition: none; } }

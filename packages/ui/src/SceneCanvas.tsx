@@ -41,7 +41,7 @@ export function SceneCanvas({ scene, since }: Props) {
         if (h === 0) return reduce ? undefined : next();
         const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
         if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-        stage.frame((now - start) / 1000);
+        stage.frame(reduce ? 0 : (now - start) / 1000);
         if (!reduce) next();
       };
       if (!reduce) return next();

@@ -1,6 +1,18 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SceneCanvas } from "./SceneCanvas";
+
+const frames: number[] = [];
+vi.mock("@sill/scenes", async (load) => {
+  const real = await load<typeof import("@sill/scenes")>();
+  return {
+    ...real,
+    createStage: (...args: Parameters<typeof real.createStage>) => {
+      const stage = real.createStage(...args);
+      return { frame: (t: number) => (frames.push(t), stage.frame(t)) };
+    },
+  };
+});
 import { SCENES } from "./scenes";
 
 const scene = SCENES[0];
@@ -23,7 +35,7 @@ class LoadedImage {
   }
 }
 
-function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
+function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage, unsupported = false) {
   const ctx = new Proxy({}, { get: (_, k) => (k === "createRadialGradient" || k === "createLinearGradient" ? () => ({ addColorStop: vi.fn() }) : vi.fn()) });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as never);
   const box = { width: 1600, height: 400 };
@@ -31,7 +43,8 @@ function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => box.width);
   vi.stubGlobal("Image", image);
   vi.stubGlobal("matchMedia", () => ({ matches: reduceMotion }));
-  const raf = vi.fn((cb: FrameRequestCallback) => (cb(0), 7));
+  let clock = 0;
+  const raf = vi.fn((cb: FrameRequestCallback) => (cb((clock += 5000)), 7));
   vi.stubGlobal("requestAnimationFrame", raf);
   const cancel = vi.fn();
   vi.stubGlobal("cancelAnimationFrame", cancel);
@@ -44,6 +57,7 @@ function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
       }
       observe = (...args: unknown[]) => {
       observer.observe(...args);
+      if (unsupported && args[1]) throw new TypeError("box");
       queueMicrotask(() => observer.resized());
     };
       disconnect = observer.disconnect;
@@ -54,6 +68,7 @@ function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
 
 describe("SceneCanvas", () => {
   afterEach(() => {
+    frames.length = 0;
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -83,8 +98,16 @@ describe("SceneCanvas", () => {
     observer.resized();
     expect(raf).toHaveBeenCalledTimes(2);
     expect([canvas.width, canvas.height]).toEqual([533, 300]);
+    expect(frames).toEqual([0, 0]);
     unmount();
     expect(observer.disconnect).toHaveBeenCalled();
+  });
+
+  it("observes the default box where device pixels are unsupported", async () => {
+    const { raf, observer } = fakeCanvas(true, LoadedImage, true);
+    render(<SceneCanvas scene={scene} />);
+    await vi.waitFor(() => expect(raf).toHaveBeenCalledTimes(1));
+    expect(observer.observe).toHaveBeenLastCalledWith(screen.getByRole("img"));
   });
 
   it("stops animating when unmounted", async () => {
