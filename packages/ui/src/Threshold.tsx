@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FeedId, LocalStore } from "@sill/core";
 import { SceneCanvas } from "./SceneCanvas";
 import { useThreshold } from "./useThreshold";
 import { Wave } from "./Wave";
+import { World } from "./World";
+import { WORLDS_BY_ID } from "./worlds";
 
 interface Props {
   feed: FeedId;
@@ -12,7 +14,10 @@ interface Props {
 }
 
 export function Threshold({ feed, store, onProceed }: Props) {
-  const { scene, decision, phase, left, total, today, passMinutes, changeMind, openAnyway, rideWave, leaveWave, finishWave } = useThreshold(feed, store);
+  const { scene, decision, phase, left, total, today, world, passMinutes, changeMind, openAnyway, rideWave, leaveWave, finishWave, enterWorld, finishWorld, leaveWorld } =
+    useThreshold(feed, store);
+  /** Hides the worlds on offer: chosen "just sit", or back from a finished world. */
+  const [resting, setResting] = useState(false);
   const proceeded = useRef(false);
 
   useEffect(() => {
@@ -23,6 +28,18 @@ export function Threshold({ feed, store, onProceed }: Props) {
   }, [phase, onProceed]);
 
   if (phase === "wave") return <Wave feed={feed} onFinish={(pull, then) => void finishWave(pull, then)} onLeave={leaveWave} />;
+  if (phase === "world" && world) {
+    return (
+      <World
+        world={WORLDS_BY_ID[world]}
+        onDone={() => {
+          finishWorld();
+          setResting(true);
+        }}
+        onLeave={leaveWorld}
+      />
+    );
+  }
   if (phase === "loading") return <main className="threshold" aria-busy="true" />;
   if (phase === "allowed") {
     return (
@@ -36,7 +53,25 @@ export function Threshold({ feed, store, onProceed }: Props) {
     <main className="threshold">
       <SceneCanvas key={scene.id} scene={scene} />
       <section className="panel" aria-live="polite">
-        {phase === "changed" && <p className="line">{scene.after}</p>}
+        {phase === "changed" && (
+          <>
+            <p className="line">{scene.after}</p>
+            {!resting && (
+              <>
+                <p className="sub">Want to do something instead of the feed?</p>
+                <div className="worlds">
+                  {Object.values(WORLDS_BY_ID).map((w) => (
+                    <button key={w.id} className="world-choice" onClick={() => enterWorld(w.id)}>
+                      <span className={`seal ${w.id}`} aria-hidden="true" />
+                      <span><b>{w.title}</b><small>{w.takes}</small></span>
+                    </button>
+                  ))}
+                </div>
+                <button className="quiet" onClick={() => setResting(true)}>Just sit for a while</button>
+              </>
+            )}
+          </>
+        )}
         {phase === "small" && (
           <>
             <p className="line">Good. Something small, then.</p>

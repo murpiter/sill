@@ -34,11 +34,12 @@ function layer(l: Layer, random: () => number): Draw {
     case "steam": {
       const seeds = Array.from({ length: 24 }, (_, i) => ({ offset: (i / 24) * 6, phase: random() * 6 }));
       const [sx, sy] = l.at;
+      const strength = l.strength ?? 1;
       return (x, w, h, t) => {
         x.fillStyle = "rgb(243,238,228)";
         for (const s of seeds) {
           const a = ((t + s.offset) % 6) / 6;
-          x.globalAlpha = Math.sin(a * Math.PI) * 0.16;
+          x.globalAlpha = Math.sin(a * Math.PI) * 0.16 * strength;
           x.beginPath();
           const px = sx + Math.sin(a * 5 + s.phase + t * 0.4) * 0.02 * a;
           x.ellipse(px * w, (sy - a * 0.24) * h, (0.008 + a * 0.02) * w, (0.012 + a * 0.02) * w, 0, 0, Math.PI * 2);

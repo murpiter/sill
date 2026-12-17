@@ -7,7 +7,7 @@ export type Rgb = readonly [r: number, g: number, b: number];
 
 export type Layer =
   | { kind: "snow"; count: number }
-  | { kind: "steam"; at: Point }
+  | { kind: "steam"; at: Point; strength?: number }
   | { kind: "glow"; at: Point; radius: number; color: Rgb; strength: number }
   | { kind: "mist"; rows: readonly number[] }
   | { kind: "glints"; area: Area; count: number }

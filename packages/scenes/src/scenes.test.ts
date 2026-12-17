@@ -69,7 +69,7 @@ describe("layers", () => {
     }) as unknown as CanvasRenderingContext2D;
     const layers: Layer[] = [
       { kind: "snow", count: 3 },
-      { kind: "steam", at: [0.5, 0.6] },
+      { kind: "steam", at: [0.5, 0.6], strength: 0.5 },
       { kind: "glow", at: [0.2, 0.3], radius: 0.1, color: [255, 200, 120], strength: 0.2 },
       { kind: "mist", rows: [0.4] },
       { kind: "glints", area: [0.6, 0.6, 1, 1], count: 3 },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, programState, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
+import { DEFAULT_SETTINGS as s, decide, feedOf, isFeed, keepsakes, programState, lookbackStart, normalizeSettings, passUntil, type SillEvent } from "./index";
 
 const MIN = 60_000;
 const attempt = (at: number): SillEvent => ({ type: "attempt", feed: "tiktok", at });
@@ -94,5 +94,17 @@ describe("programState", () => {
     expect(programState([day(noon + D)], noon).done).toBe(0);
     const all = Array.from({ length: 31 }, (_, i) => day(noon + i * D));
     expect(programState(all, noon + 40 * D)).toMatchObject({ day: 30, done: 30, finished: true });
+  });
+});
+
+describe("keepsakes", () => {
+  it("counts finished worlds and ignores everything else", () => {
+    const ev: SillEvent[] = [
+      { type: "world_done", world: "warm-apple", at: 1 },
+      { type: "day_done", at: 2 },
+      { type: "world_done", world: "warm-apple", at: 3 },
+    ];
+    expect(keepsakes(ev)).toEqual([["warm-apple", 2]]);
+    expect(keepsakes([])).toEqual([]);
   });
 });

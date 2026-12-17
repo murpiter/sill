@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, programState, soon, type Decision, type FeedId, type LocalStore, type Pull } from "@sill/core";
+import { DEFAULT_SETTINGS as settings, decide, lookbackStart, passUntil, programState, soon, type Decision, type FeedId, type LocalStore, type Pull, type WorldId } from "@sill/core";
 import { RECENT_SCENES, pickScene, season, timeOfDay } from "@sill/scenes";
 import { PROGRAM, type ProgramDay } from "./program-days";
 import { SCENES, type Scene } from "./scenes";
 
-export type Phase = "loading" | "allowed" | "pausing" | "ready" | "wave" | "changed" | "small" | "opened";
+export type Phase = "loading" | "allowed" | "pausing" | "ready" | "wave" | "changed" | "world" | "small" | "opened";
 
 /** One visit to the Threshold: decides, records the attempt once, runs the pause. Slow or failing storage still shows the pause. */
 export function useThreshold(feed: FeedId, store: LocalStore) {
@@ -14,6 +14,7 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [left, setLeft] = useState(settings.pauseSeconds);
   const [today, setToday] = useState<ProgramDay>();
+  const [world, setWorld] = useState<WorldId>();
 
   useEffect(() => {
     if (started.current) return;
@@ -46,6 +47,20 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     if (phase !== "pausing" && phase !== "ready") return;
     setPhase("changed");
     await store.append({ type: "changed_mind", feed, at: Date.now() }).catch(() => undefined);
+  };
+
+  const enterWorld = (id: WorldId) => {
+    if (phase !== "changed") return;
+    setWorld(id);
+    setPhase("world");
+  };
+
+  const finishWorld = () => {
+    if (phase === "world" && world) store.append({ type: "world_done", world, at: Date.now() }).catch(() => undefined);
+  };
+
+  const leaveWorld = () => {
+    if (phase === "world") setPhase("changed");
   };
 
   const waveStart = useRef(0);
@@ -90,5 +105,5 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
   };
 
   const total = decision?.action === "pause" ? decision.seconds : settings.pauseSeconds;
-  return { scene, decision, phase, left, total, today, passMinutes: settings.passMinutes, changeMind, openAnyway, rideWave, leaveWave, finishWave };
+  return { scene, decision, phase, left, total, today, world, passMinutes: settings.passMinutes, changeMind, openAnyway, rideWave, leaveWave, finishWave, enterWorld, finishWorld, leaveWorld };
 }

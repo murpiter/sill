@@ -17,6 +17,13 @@ describe("Program", () => {
     expect(PROGRAM).toHaveLength(PROGRAM_DAYS);
   });
 
+  it("shows what finished worlds left on the sill", async () => {
+    const store = new MemoryStore();
+    for (const at of [1, 2]) await store.append({ type: "world_done", world: "warm-apple", at });
+    render(<Program store={store} />);
+    expect(await screen.findByText(/warm apple ×2/i)).toBeTruthy();
+  });
+
   it("starts on day one and marks the day done once", async () => {
     const store = new MemoryStore();
     render(<Program store={store} />);
