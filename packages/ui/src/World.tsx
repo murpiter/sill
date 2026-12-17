@@ -47,7 +47,16 @@ export function World({ world, onDone, onLeave }: Props) {
             <p className="sub">{world.keepsake}</p>
             <div className="actions">
               <button className="primary" onClick={() => settled && onLeave()}>Close</button>
-              <a className="quiet button" href="?">See your 30 days</a>
+              <a
+                className="quiet button"
+                href="?"
+                onClick={(e) => {
+                  e.preventDefault();
+                  location.replace("?");
+                }}
+              >
+                See your 30 days
+              </a>
             </div>
           </>
         ) : (

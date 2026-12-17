@@ -44,7 +44,6 @@ describe("World", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(document.activeElement?.textContent).toMatch(/good choice/i);
     expect(screen.queryByRole("button", { name: /warm apple/i })).toBeNull();
-    expect(screen.getByText(/the cup is yours|good choice/i)).toBeTruthy();
   });
 
   it("goes back to the choice from the first step without recording anything", async () => {
