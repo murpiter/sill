@@ -38,8 +38,8 @@ export function Threshold({ feed, store, onProceed }: Props) {
       <World
         world={WORLDS_BY_ID[world]}
         onDone={() => {
-          finishWorld();
           setResting(true);
+          return finishWorld();
         }}
         onLeave={leaveWorld}
       />

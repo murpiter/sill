@@ -13,8 +13,9 @@ export interface World {
   /** What it leaves on the sill, said at the end. */
   keepsake: string;
   steps: readonly { title: string; text: string }[];
-  /** The painting at a step: it warms as the steps go on. */
-  painting: (step: number) => Painting;
+  painting: Omit<Painting, "layers">;
+  /** The living layers at a warmth from 0 (first step) to 1 (last): the world warms as the steps go on. */
+  layers: (warmth: number) => Layer[];
 }
 
 const teaLayers = (warmth: number): Layer[] => [
@@ -24,7 +25,7 @@ const teaLayers = (warmth: number): Layer[] => [
   { kind: "steam", at: [0.655, 0.66], strength: 0.6 + warmth * 1.2 },
 ];
 
-const WARM_APPLE_STEPS = [
+const warmAppleSteps = [
   { title: "One apple", text: "Wash it and cut it into slices; take out the core. Keep the peel: that’s where the colour and the smell are." },
   { title: "Into a small pot", text: "The slices and two cups of water. If you have them: a cinnamon stick, a strip of lemon peel, a pinch of tea. No stove? Pour boiling water over the slices in a mug and cover it with a saucer." },
   { title: "A quiet flame", text: "Once it boils, turn the heat down and keep your face away from the steam. Let it simmer for 8–10 minutes. Listen to it, and look out of the window." },
@@ -39,12 +40,8 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     takes: "about 15 minutes, in the kitchen",
     seal: "radial-gradient(circle at 38% 35%, #c47a5e, #6e2e24)",
     keepsake: "An apple now sits on your sill.",
-    steps: WARM_APPLE_STEPS,
-    painting: (step) => ({
-      image: sillTea,
-      alt: "A little ink spirit on a windowsill beside steaming tea and a red apple",
-      focus: 0.6,
-      layers: teaLayers(step / (WARM_APPLE_STEPS.length - 1)),
-    }),
+    steps: warmAppleSteps,
+    painting: { image: sillTea, alt: "A little ink spirit on a windowsill beside steaming tea and a red apple", focus: 0.6 },
+    layers: teaLayers,
   },
 };

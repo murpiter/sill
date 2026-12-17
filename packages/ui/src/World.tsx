@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { soon } from "@sill/core";
 import { SceneCanvas } from "./SceneCanvas";
 import type { World as WorldData } from "./worlds";
 
 interface Props {
   world: WorldData;
-  /** The last step is done; called once. */
-  onDone: () => void;
+  /** The last step is done; called once. Resolves when it is stored. */
+  onDone: () => Promise<void>;
   /** Back from the first step, or closed at the end. */
   onLeave: () => void;
 }
@@ -19,9 +20,10 @@ export function World({ world, onDone, onLeave }: Props) {
   const heading = useRef<HTMLParagraphElement>(null);
   const last = world.steps.length - 1;
   const current = world.steps[step];
-  const painting = useMemo(() => world.painting(step), [world, step]);
-  /** The ending swaps the panel under the pointer; a double click on Done must not close it at once. */
+  const painting = useMemo(() => ({ ...world.painting, layers: world.layers(last === 0 ? 1 : step / last) }), [world, step, last]);
+  /** The ending swaps the panel under the pointer; a double click on Done must not leave it at once. */
   const [settled, setSettled] = useState(false);
+  const saved = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     if (!done) return;
@@ -34,7 +36,7 @@ export function World({ world, onDone, onLeave }: Props) {
   const next = () => {
     if (step < last) return setStep(step + 1);
     setDone(true);
-    onDone();
+    saved.current = onDone();
   };
 
   return (
@@ -52,7 +54,7 @@ export function World({ world, onDone, onLeave }: Props) {
                 href="?"
                 onClick={(e) => {
                   e.preventDefault();
-                  location.replace("?");
+                  if (settled) void soon(saved.current).then(() => location.replace("?"));
                 }}
               >
                 See your 30 days

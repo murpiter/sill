@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LocalStore } from "@sill/core";
 import { MemoryStore } from "@sill/core/testing";
 import { Threshold } from "./Threshold";
 import { WORLDS_BY_ID } from "./worlds";
@@ -7,7 +8,7 @@ import { WORLDS_BY_ID } from "./worlds";
 const apple = WORLDS_BY_ID["warm-apple"];
 const types = async (store: MemoryStore) => (await store.list()).map((e) => e.type);
 
-async function changeMind(store: MemoryStore) {
+async function changeMind(store: LocalStore) {
   render(<Threshold feed="youtube" store={store} />);
   fireEvent.click(await screen.findByRole("button", { name: /changed my mind/i }));
 }
@@ -17,6 +18,7 @@ describe("World", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("is offered after changing your mind and walks the steps at your pace", async () => {
@@ -53,6 +55,28 @@ describe("World", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("button", { name: /warm apple/i })).toBeTruthy();
     await waitFor(async () => expect(await types(store)).toEqual(["attempt", "changed_mind"]));
+  });
+
+  it.each([
+    ["fails", () => Promise.reject(new Error("quota"))],
+    ["never answers", () => new Promise<never>(() => undefined)],
+  ])("still finishes when storing %s, and waits a moment before leaving", async (_, append) => {
+    const store = new MemoryStore();
+    await changeMind(store);
+    store.append = append;
+    const replace = vi.fn();
+    vi.stubGlobal("location", { replace });
+    fireEvent.click(await screen.findByRole("button", { name: /warm apple/i }));
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("link", { name: /30 days/i }));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText(apple.keepsake)).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    fireEvent.click(screen.getByRole("link", { name: /30 days/i }));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(replace).toHaveBeenCalledWith("?");
   });
 
   it("can be declined", async () => {

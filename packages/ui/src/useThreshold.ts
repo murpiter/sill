@@ -55,8 +55,9 @@ export function useThreshold(feed: FeedId, store: LocalStore) {
     setPhase("world");
   };
 
-  const finishWorld = () => {
-    if (phase === "world" && world) store.append({ type: "world_done", world, at: Date.now() }).catch(() => undefined);
+  /** Resolves once the world is stored, or has failed to be. */
+  const finishWorld = async () => {
+    if (phase === "world" && world) await store.append({ type: "world_done", world, at: Date.now() }).catch(() => undefined);
   };
 
   const leaveWorld = () => {
