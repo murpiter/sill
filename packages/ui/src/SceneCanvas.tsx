@@ -38,7 +38,7 @@ export function SceneCanvas({ scene, since }: Props) {
         if (stopped) return;
         const cover = Math.max(canvas.clientHeight, (canvas.clientWidth * img.naturalHeight) / img.naturalWidth);
         const h = Math.round(Math.min(cover * devicePixelRatio, img.naturalHeight));
-        if (h === 0) return next();
+        if (h === 0) return reduce ? undefined : next();
         const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
         if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
         stage.frame((now - start) / 1000);
@@ -47,7 +47,11 @@ export function SceneCanvas({ scene, since }: Props) {
       if (!reduce) return next();
       // A still painting is redrawn only when its size changes; the observer also fires once on start.
       resize = new ResizeObserver(next);
-      resize.observe(canvas, { box: "device-pixel-content-box" });
+      try {
+        resize.observe(canvas, { box: "device-pixel-content-box" });
+      } catch {
+        resize.observe(canvas);
+      }
     };
     img.onerror = () => setStill(true);
     img.src = scene.image;

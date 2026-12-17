@@ -2,9 +2,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--paper); font-family: Manrope, system-ui, sans-serif; }
 .threshold { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+/* In the column, the scene takes the height the panel (about 21rem) leaves, at 4:5. */
 .scene { margin: 0 auto; width: min(100%, max(12rem, (100vh - 21rem) * 0.8)); width: min(100%, max(12rem, (100dvh - 21rem) * 0.8)); aspect-ratio: 4 / 5; overflow: hidden; }
 .scene img, .scene canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
-.panel { padding: 28px 24px 36px; display: flex; flex-direction: column; gap: 18px; }
+.panel { padding: 28px 24px max(36px, calc(env(safe-area-inset-bottom) + 16px)); display: flex; flex-direction: column; gap: 18px; }
 .line { margin: 0; font-weight: 400; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
 .sub { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .breath { height: 3px; background: #2a302c; border-radius: 2px; overflow: hidden; }
