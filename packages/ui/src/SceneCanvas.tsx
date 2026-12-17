@@ -23,30 +23,42 @@ export function SceneCanvas({ scene, since }: Props) {
 
     let frame = 0;
     let stopped = false;
+    let resize: ResizeObserver | undefined;
     const img = new Image();
     img.onload = () => {
       if (stopped) return;
       const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()));
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const start = since ?? performance.now();
+      const next = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);
+      };
       const draw = (now: number) => {
-        const h = Math.round(Math.min(canvas.clientHeight * devicePixelRatio, img.naturalHeight));
-        if (h === 0) {
-          frame = requestAnimationFrame(draw);
-          return;
-        }
+        if (stopped) return;
+        const cover = Math.max(canvas.clientHeight, (canvas.clientWidth * img.naturalHeight) / img.naturalWidth);
+        const h = Math.round(Math.min(cover * devicePixelRatio, img.naturalHeight));
+        if (h === 0) return reduce ? undefined : next();
         const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
         if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-        stage.frame((now - start) / 1000);
-        if (!reduce) frame = requestAnimationFrame(draw);
+        stage.frame(reduce ? 0 : (now - start) / 1000);
+        if (!reduce) next();
       };
-      frame = requestAnimationFrame(draw);
+      if (!reduce) return next();
+      // A still painting is redrawn only when its size changes; the observer also fires once on start.
+      resize = new ResizeObserver(next);
+      try {
+        resize.observe(canvas, { box: "device-pixel-content-box" });
+      } catch {
+        resize.observe(canvas);
+      }
     };
     img.onerror = () => setStill(true);
     img.src = scene.image;
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
+      resize?.disconnect();
     };
   }, [scene, since]);
 
