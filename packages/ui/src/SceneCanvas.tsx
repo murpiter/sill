@@ -23,6 +23,7 @@ export function SceneCanvas({ scene, since }: Props) {
 
     let frame = 0;
     let stopped = false;
+    let resize: ResizeObserver | undefined;
     const img = new Image();
     img.onload = () => {
       if (stopped) return;
@@ -41,12 +42,17 @@ export function SceneCanvas({ scene, since }: Props) {
         if (!reduce) frame = requestAnimationFrame(draw);
       };
       frame = requestAnimationFrame(draw);
+      if (reduce) {
+        resize = new ResizeObserver(() => (frame = requestAnimationFrame(draw)));
+        resize.observe(canvas);
+      }
     };
     img.onerror = () => setStill(true);
     img.src = scene.image;
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
+      resize?.disconnect();
     };
   }, [scene, since]);
 

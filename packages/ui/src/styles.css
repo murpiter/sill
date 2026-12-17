@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--paper); font-family: Manrope, system-ui, sans-serif; }
 .threshold { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
-.scene { margin: 0 auto; width: min(100%, 56vh); width: min(100%, 56dvh); aspect-ratio: 4 / 5; overflow: hidden; }
+.scene { margin: 0 auto; width: min(100%, max(12rem, (100vh - 21rem) * 0.8)); width: min(100%, max(12rem, (100dvh - 21rem) * 0.8)); aspect-ratio: 4 / 5; overflow: hidden; }
 .scene img, .scene canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .panel { padding: 28px 24px 36px; display: flex; flex-direction: column; gap: 18px; }
 .line { margin: 0; font-weight: 400; font-family: "Cormorant Garamond", serif; font-size: 28px; line-height: 1.25; }
@@ -30,7 +30,7 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
   .threshold:has(.scene) { max-width: none; }
   .threshold:has(.scene) .scene { position: fixed; inset: 0; width: auto; aspect-ratio: auto; }
   .threshold:has(.scene) .panel {
-    position: relative; width: clamp(300px, 38vw, 440px); margin: auto 5vw max(16px, 6vh) auto;
+    position: relative; width: clamp(300px, 38vw, 440px); margin: auto max(5vw, env(safe-area-inset-right)) max(16px, 6vh, env(safe-area-inset-bottom)) auto;
     background: #0e1210c4; backdrop-filter: blur(10px); border: 1px solid #ffffff14; border-radius: 20px;
   }
 }
