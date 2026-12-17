@@ -72,6 +72,33 @@ describe("World", () => {
     expect(replace).toHaveBeenCalledWith("?");
   });
 
+  it("waits for the keepsake to be stored before opening the program, and leaves modified clicks to the browser", async () => {
+    const store = new MemoryStore();
+    await changeMind(store);
+    const write = store.append.bind(store);
+    store.append = (e) => new Promise((r) => setTimeout(() => r(write(e)), 200));
+    const replace = vi.fn();
+    vi.stubGlobal("location", { replace });
+    fireEvent.click(await screen.findByRole("button", { name: /warm apple/i }));
+    for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: /next|done/i }));
+    const link = screen.getByRole("link", { name: /30 days/i });
+    let leftToBrowser = false;
+    const stopNavigation = (e: Event) => {
+      leftToBrowser = !e.defaultPrevented;
+      e.preventDefault();
+    };
+    window.addEventListener("click", stopNavigation);
+    fireEvent.click(link, { detail: 1, metaKey: true });
+    window.removeEventListener("click", stopNavigation);
+    expect(leftToBrowser).toBe(true);
+    fireEvent.click(link, { detail: 1 });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(replace).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(150));
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect((await store.list()).at(-1)?.type).toBe("world_done");
+  });
+
   it("ignores the second click of a double click as the panel changes", async () => {
     const store = new MemoryStore();
     render(<Threshold feed="youtube" store={store} />);

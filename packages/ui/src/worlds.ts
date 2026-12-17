@@ -3,6 +3,11 @@ import type { Layer } from "@sill/scenes";
 import sillTea from "./art/sill-tea.jpg";
 import type { Painting } from "./scenes";
 
+interface Step {
+  title: string;
+  text: string;
+}
+
 export interface World {
   id: WorldId;
   title: string;
@@ -12,7 +17,7 @@ export interface World {
   seal: string;
   /** What it leaves on the sill, said at the end. */
   keepsake: string;
-  steps: readonly { title: string; text: string }[];
+  steps: readonly [Step, ...Step[]];
   painting: Omit<Painting, "layers">;
   /** The living layers at a warmth from 0 (first step) to 1 (last): the world warms as the steps go on. */
   layers: (warmth: number) => Layer[];
