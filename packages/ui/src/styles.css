@@ -27,7 +27,7 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
 .card h2 { margin: 0; font: 500 22px/1.2 "Cormorant Garamond", serif; }
 .tag { font-size: 13px; color: var(--warm); }
 @media (min-width: 600px) and (min-aspect-ratio: 1 / 1) {
-  .threshold:has(.scene) { max-width: none; }
+  .threshold:has(.scene) { max-width: none; padding-top: max(16px, env(safe-area-inset-top)); }
   .threshold:has(.scene) .scene { position: fixed; inset: 0; width: auto; aspect-ratio: auto; }
   .threshold:has(.scene) .panel {
     position: relative; width: clamp(300px, 38vw, 440px); margin: auto max(5vw, env(safe-area-inset-right)) max(16px, 6vh, env(safe-area-inset-bottom)) auto;

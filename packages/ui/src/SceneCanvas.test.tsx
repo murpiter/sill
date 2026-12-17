@@ -33,7 +33,18 @@ function fakeCanvas(reduceMotion: boolean, image: unknown = LoadedImage) {
   vi.stubGlobal("requestAnimationFrame", raf);
   const cancel = vi.fn();
   vi.stubGlobal("cancelAnimationFrame", cancel);
-  return { raf, cancel };
+  const observer: { resized: () => void; disconnect: () => void } = { resized: () => undefined, disconnect: vi.fn() };
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: () => void) {
+        observer.resized = cb;
+      }
+      observe = () => observer.resized();
+      disconnect = observer.disconnect;
+    },
+  );
+  return { raf, cancel, observer };
 }
 
 describe("SceneCanvas", () => {
@@ -55,11 +66,15 @@ describe("SceneCanvas", () => {
     await vi.waitFor(() => expect(screen.getByRole("img").getAttribute("alt")).toBe(scene.alt));
   });
 
-  it("draws a single frame when motion is reduced", async () => {
-    const { raf } = fakeCanvas(true);
-    render(<SceneCanvas scene={scene} />);
+  it("draws a still frame when motion is reduced, again only on resize", async () => {
+    const { raf, observer } = fakeCanvas(true);
+    const { unmount } = render(<SceneCanvas scene={scene} />);
     await vi.waitFor(() => expect(raf).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe(scene.alt);
+    observer.resized();
+    expect(raf).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalled();
   });
 
   it("stops animating when unmounted", async () => {

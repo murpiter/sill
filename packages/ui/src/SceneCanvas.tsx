@@ -30,22 +30,24 @@ export function SceneCanvas({ scene, since }: Props) {
       const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()));
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const start = since ?? performance.now();
+      const next = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);
+      };
       const draw = (now: number) => {
-        const h = Math.round(Math.min(canvas.clientHeight * devicePixelRatio, img.naturalHeight));
-        if (h === 0) {
-          frame = requestAnimationFrame(draw);
-          return;
-        }
+        if (stopped) return;
+        const cover = Math.max(canvas.clientHeight, (canvas.clientWidth * img.naturalHeight) / img.naturalWidth);
+        const h = Math.round(Math.min(cover * devicePixelRatio, img.naturalHeight));
+        if (h === 0) return next();
         const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
         if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
         stage.frame((now - start) / 1000);
-        if (!reduce) frame = requestAnimationFrame(draw);
+        if (!reduce) next();
       };
-      frame = requestAnimationFrame(draw);
-      if (reduce) {
-        resize = new ResizeObserver(() => (frame = requestAnimationFrame(draw)));
-        resize.observe(canvas);
-      }
+      if (!reduce) return next();
+      // A still painting is redrawn only when its size changes; the observer also fires once on start.
+      resize = new ResizeObserver(next);
+      resize.observe(canvas);
     };
     img.onerror = () => setStill(true);
     img.src = scene.image;
