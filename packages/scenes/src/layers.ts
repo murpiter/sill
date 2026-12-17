@@ -7,7 +7,7 @@ export type Rgb = readonly [r: number, g: number, b: number];
 
 export type Layer =
   | { kind: "snow"; count: number }
-  | { kind: "steam"; at: Point }
+  | { kind: "steam"; at: Point; strength?: number }
   | { kind: "glow"; at: Point; radius: number; color: Rgb; strength: number }
   | { kind: "mist"; rows: readonly number[] }
   | { kind: "glints"; area: Area; count: number }
@@ -38,6 +38,17 @@ export function stepFlakes(flakes: Flake[], dt: number, random: () => number) {
       f.x = random();
     }
   }
+}
+
+/** A repeatable random sequence in [0, 1) (mulberry32), so a stage rebuilt with the same seed starts from the same layout. */
+export function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 export const BREATH_SECONDS = 10;

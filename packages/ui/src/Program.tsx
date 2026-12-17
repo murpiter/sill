@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PROGRAM_DAYS, programState, soon, type LocalStore, type SillEvent } from "@sill/core";
+import { PROGRAM_DAYS, keepsakes, programState, soon, type LocalStore, type SillEvent } from "@sill/core";
+import { WORLDS_BY_ID } from "./worlds";
 import { PROGRAM } from "./program-days";
 
 /** Thirty days of one practice and one small thing; days done fill in, missed days cost nothing. */
@@ -34,6 +35,7 @@ export function Program({ store }: { store: LocalStore }) {
   if (!stored) return <main className="threshold" aria-busy="true" />;
   const state = programState([...stored, ...marked], now);
   const today = PROGRAM[state.day - 1];
+  const sill = keepsakes(stored);
 
   const finish = () => {
     const done: SillEvent = { type: "day_done", at: Date.now() };
@@ -53,6 +55,19 @@ export function Program({ store }: { store: LocalStore }) {
           ))}
         </ol>
         <p className="sub">Missed days don’t erase anything. We just carry on from where you are.</p>
+        {sill.length > 0 && (
+          <div className="sill">
+            <span id="sill-label">On your sill:</span>
+            <ul aria-labelledby="sill-label">
+              {sill.map(([id, count]) => (
+                <li key={id}>
+                  <span className="seal" style={{ background: WORLDS_BY_ID[id].seal }} aria-hidden="true" />
+                  {WORLDS_BY_ID[id].title}{count > 1 ? ` ×${count}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {today && (
           <>
             <article className="card">

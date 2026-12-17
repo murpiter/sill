@@ -27,6 +27,22 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
 .card { border: 1px solid #2c322e; border-radius: 16px; padding: 16px; display: grid; gap: 6px; }
 .card h2 { margin: 0; font: 500 22px/1.2 "Cormorant Garamond", serif; }
 .tag { font-size: 13px; color: var(--warm); }
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+a.button { display: grid; place-items: center; min-height: 48px; border-radius: 12px; text-decoration: none; }
+.worlds { display: grid; gap: 8px; }
+.world-choice { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; text-align: left; padding: 8px 12px; background: transparent; color: var(--paper); border: 1px solid #3a403b; }
+.world-choice b { display: block; font: 500 20px/1.15 "Cormorant Garamond", serif; }
+.world-choice small { color: var(--muted); font-size: 13px; }
+.seal { width: 44px; height: 44px; border-radius: 50%; }
+.sill { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; padding: 0; color: var(--muted); font-size: 14px; }
+.sill ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; }
+.sill li { display: flex; align-items: center; gap: 6px; list-style: none; }
+.sill .seal { width: 22px; height: 22px; }
+.world .tag { display: flex; justify-content: space-between; align-items: center; }
+.dots { display: flex; gap: 8px; }
+.dots span { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #6a6f68; }
+.dots .on { background: var(--warm); border-color: var(--warm); }
 @media (min-width: 600px) and (min-aspect-ratio: 1 / 1) {
   .threshold:has(.scene) { max-width: none; padding-top: max(16px, env(safe-area-inset-top)); }
   .threshold:has(.scene) .scene { position: fixed; inset: 0; width: auto; aspect-ratio: auto; }
@@ -34,5 +50,6 @@ button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
     position: relative; width: clamp(300px, 38vw, 440px); margin: auto max(5vw, env(safe-area-inset-right)) max(16px, 6vh, env(safe-area-inset-bottom)) auto;
     background: #0e1210c4; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #ffffff14; border-radius: 20px;
   }
+  .threshold.world .panel { margin-left: max(5vw, env(safe-area-inset-left)); margin-right: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .breath span { transition: none; } }
