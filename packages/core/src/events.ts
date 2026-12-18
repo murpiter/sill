@@ -23,7 +23,7 @@ export const PULLS = ["bored", "tired", "lonely", "avoiding", "habit", "anxious"
 export type Pull = (typeof PULLS)[number];
 
 /** Small worlds to step into instead of the feed. */
-export const WORLDS = ["warm-apple", "rain", "ink-tree"] as const;
+export const WORLDS = ["warm-apple", "rain", "ink-tree", "stretch"] as const;
 export type WorldId = (typeof WORLDS)[number];
 
 export const isWorld = (v: unknown): v is WorldId => WORLDS.includes(v as WorldId);

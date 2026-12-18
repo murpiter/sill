@@ -3,3 +3,4 @@ export * from "./catalog";
 export * from "./layers";
 export * from "./render";
 export * from "./inkTree";
+export * from "./bamboo";

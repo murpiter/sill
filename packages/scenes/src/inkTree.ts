@@ -1,5 +1,4 @@
-/** A position in units of the painting's height; a 16:9 painting is 16/9 wide. */
-export type Spot = readonly [x: number, y: number];
+import type { Spot } from "./layers";
 
 /** One dab of the brush: position and radius in units of the painting's height, ink 0..1, and `at`, when it is drawn as its part grows (0..1). */
 export interface Dab {

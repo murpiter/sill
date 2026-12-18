@@ -1,7 +1,10 @@
+import type { Pose } from "./bamboo";
 import type { Season, TimeOfDay } from "./time";
 
 /** Coordinates are fractions of the painting: 0..1 on both axes. */
 export type Point = readonly [x: number, y: number];
+/** A position in units of the painting's height; a 16:9 painting is 16/9 wide. */
+export type Spot = readonly [x: number, y: number];
 export type Area = readonly [x0: number, y0: number, x1: number, y1: number];
 export type Rgb = readonly [r: number, g: number, b: number];
 /** Radii are fractions of the width and the height. */
@@ -21,7 +24,9 @@ export type Layer =
   /** Rings spreading on water inside an area. */
   | { kind: "ripples"; area: Area; count: number }
   /** A tree drawn in ink part by part on a 16:9 painting: ground, trunk, branches, buds, then a seal. The newest part is drawn as you watch. */
-  | { kind: "inkTree"; parts: number; season: Season };
+  | { kind: "inkTree"; parts: number; season: Season }
+  /** Bamboo in ink on a 16:9 painting, moving from one pose to the next and swaying with the breath. */
+  | { kind: "bamboo"; from: Pose; to: Pose; /** Scene seconds the move began. */ start: number };
 
 export interface Flake {
   x: number;
