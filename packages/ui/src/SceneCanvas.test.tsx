@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SceneCanvas } from "./SceneCanvas";
 
 const frames: number[] = [];
+const stills: boolean[] = [];
 vi.mock("@sill/scenes", async (load) => {
   const real = await load<typeof import("@sill/scenes")>();
   return {
     ...real,
     createStage: (...args: Parameters<typeof real.createStage>) => {
       const stage = real.createStage(...args);
+      stills.push(args[5] ?? false);
       return { frame: (t: number) => (frames.push(t), stage.frame(t)) };
     },
   };
@@ -86,7 +88,7 @@ describe("SceneCanvas", () => {
     await vi.waitFor(() => expect(screen.getByRole("img").getAttribute("alt")).toBe(scene.alt));
   });
 
-  it("draws a still frame when motion is reduced, again only on resize", async () => {
+  it("draws a still, finished frame when motion is reduced, again only on resize", async () => {
     const { raf, observer, box } = fakeCanvas(true);
     const { unmount } = render(<SceneCanvas scene={scene} />);
     await vi.waitFor(() => expect(raf).toHaveBeenCalledTimes(1));
@@ -99,6 +101,7 @@ describe("SceneCanvas", () => {
     expect(raf).toHaveBeenCalledTimes(2);
     expect([canvas.width, canvas.height]).toEqual([533, 300]);
     expect(frames).toEqual([0, 0]);
+    expect(stills.at(-1)).toBe(true);
     unmount();
     expect(observer.disconnect).toHaveBeenCalled();
   });
@@ -116,6 +119,7 @@ describe("SceneCanvas", () => {
     const { unmount } = render(<SceneCanvas scene={scene} />);
     await vi.waitFor(() => expect(raf).toHaveBeenCalled());
     expect(observer.observe).not.toHaveBeenCalled();
+    expect(stills.at(-1)).toBe(false);
     unmount();
     expect(cancel).toHaveBeenCalledWith(7);
   });

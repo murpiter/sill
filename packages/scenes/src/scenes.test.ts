@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { breathPhase, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { describe, expect, it, vi } from "vitest";
+import { INK_SECONDS, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -92,6 +92,91 @@ describe("layers", () => {
     expect(calls.filter((c) => c.startsWith("fillRect")).length).toBeGreaterThan(4);
     expect(calls.filter((c) => c.startsWith("clip"))).toEqual(["clip:0", "clip:1", "clip:0", "clip:1"]);
     expect(calls.filter((c) => c.startsWith("save")).length).toBe(calls.filter((c) => c.startsWith("restore")).length);
+  });
+});
+
+describe("ink tree", () => {
+  const strokes = (tree: ReturnType<typeof inkTree>) => [...tree.ground, ...tree.trunk, ...tree.branches];
+
+  it("stays in the part of the paper a phone shows, clear of the top and bottom, for any seed", () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const tree = inkTree(seeded(seed));
+      const all = [...strokes(tree), ...tree.buds];
+      expect(Math.min(...all.map((d) => d.x - d.r))).toBeGreaterThanOrEqual(0.86);
+      expect(Math.max(...all.map((d) => d.x + d.r))).toBeLessThanOrEqual(1.53);
+      expect(Math.min(...all.map((d) => d.y - d.r))).toBeGreaterThanOrEqual(0.1);
+      expect(Math.max(...all.map((d) => d.y + d.r))).toBeLessThanOrEqual(0.9);
+      expect(tree.buds.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("grows each twig from a branch already drawn", () => {
+    for (const seed of [1, 2, 3]) {
+      const tree = inkTree(seeded(seed));
+      const drawn = [...tree.trunk.map((d) => ({ ...d, at: 0 })), ...tree.branches];
+      for (const d of tree.branches) {
+        expect(drawn.some((e) => e !== d && e.at <= d.at && Math.hypot(e.x - d.x, e.y - d.y) < 0.025)).toBe(true);
+      }
+    }
+  });
+
+  it("is the same tree for the same seed, so it holds still across steps", () => {
+    expect(inkTree(seeded(3))).toEqual(inkTree(seeded(3)));
+    expect(inkTree(seeded(3))).not.toEqual(inkTree(seeded(4)));
+  });
+
+  /** Counts canvas calls on the screen and on the off-screen picture of finished parts. */
+  const draw = (parts: number, after: number | number[], still = false) => {
+    const calls = { screen: {} as Record<string, number>, picture: {} as Record<string, number>, pictures: 0 };
+    const counter = (on: "screen" | "picture", extra: Record<string | symbol, unknown> = {}) =>
+      new Proxy(extra, {
+        get: (o, k) => o[k] ?? (() => void (calls[on][String(k)] = (calls[on][String(k)] ?? 0) + 1)),
+        set: (o, k, v) => ((o[k] = v), true),
+      }) as unknown as CanvasRenderingContext2D;
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        constructor() {
+          calls.pictures++;
+        }
+        getContext = () => counter("picture");
+      },
+    );
+    try {
+      const stage = createStage(counter("screen", { canvas: { width: 1600, height: 900 } }), {} as CanvasImageSource, [{ kind: "inkTree", parts, season: "winter" }], "day", seeded(1), still);
+      stage.frame(10);
+      for (const dt of [after].flat()) {
+        calls.screen = {};
+        stage.frame(10 + dt);
+      }
+      return calls;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  const done = 2 * INK_SECONDS;
+  const arcs = (parts: number, after: number | number[], still = false) => draw(parts, after, still).picture.arc ?? 0;
+
+  it("draws only the parts reached, the newest one as you watch, and all of it when still", () => {
+    const ground = arcs(1, done);
+    expect(arcs(0, done)).toBe(0);
+    expect(arcs(1, 0)).toBeLessThan(arcs(1, INK_SECONDS / 2));
+    expect(arcs(1, INK_SECONDS / 2)).toBeLessThan(ground);
+    expect(arcs(2, 0)).toBeGreaterThanOrEqual(ground);
+    expect(arcs(2, 0)).toBeLessThan(arcs(2, done));
+    expect(arcs(2, 0, true)).toBe(arcs(2, done));
+    expect(arcs(4, done)).toBeGreaterThan(arcs(3, done));
+    expect(draw(4, done).picture.strokeRect).toBeUndefined();
+    expect(draw(5, done).picture.strokeRect).toBe(1);
+  });
+
+  it("adds each dab to one picture once, however many frames it takes, and only shows that picture", () => {
+    const frames = Array.from({ length: 40 }, (_, i) => (i * done) / 39);
+    const calls = draw(3, frames);
+    expect(calls.picture.arc).toBe(arcs(3, done));
+    expect(calls.pictures).toBe(1);
+    expect(calls.screen.arc).toBeUndefined();
+    expect(calls.screen.drawImage).toBe(2);
   });
 });
 

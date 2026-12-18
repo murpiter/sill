@@ -1,5 +1,6 @@
 import { LIGHT, SWAY, breathPhase, flicker, makeDrops, makeFlakes, stepDrops, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
-import type { TimeOfDay } from "./time";
+import { inkTree, type Bud, type Dab } from "./inkTree";
+import type { Season, TimeOfDay } from "./time";
 
 type Ctx = CanvasRenderingContext2D;
 type Draw = (x: Ctx, w: number, h: number, t: number, dt: number) => void;
@@ -15,7 +16,74 @@ function glow(x: Ctx, w: number, h: number, [cx, cy]: Point, radius: number, [r,
   x.globalCompositeOperation = "source-over";
 }
 
-function layer(l: Layer, random: () => number): Draw {
+/** Seconds the newest part of an ink drawing takes to appear. */
+export const INK_SECONDS = 2.6;
+
+const BUDS: Record<Season, readonly [Rgb, Rgb]> = {
+  winter: [[176, 42, 38], [200, 70, 60]],
+  spring: [[226, 170, 170], [240, 200, 196]],
+  summer: [[60, 72, 58], [92, 104, 80]],
+  autumn: [[178, 120, 52], [150, 80, 40]],
+};
+
+/** Draws the dabs that appear as their part grows from `from` to `to`. */
+function dabs(x: Ctx, list: readonly Dab[], h: number, from: number, to: number) {
+  x.fillStyle = "rgb(22,21,18)";
+  for (const d of list) {
+    if (d.at > to || (d.at <= from && from > 0)) continue;
+    x.globalAlpha = d.ink * 0.55;
+    x.beginPath();
+    x.arc(d.x * h, d.y * h, Math.max(0.6, d.r * h), 0, Math.PI * 2);
+    x.fill();
+  }
+}
+
+/** An off-screen picture to keep finished drawing in. */
+const surface = (w: number, h: number) =>
+  typeof OffscreenCanvas === "undefined" ? Object.assign(document.createElement("canvas"), { width: w, height: h }) : new OffscreenCanvas(w, h);
+
+function drawBud(x: Ctx, bud: Bud, h: number, color: string, blossom: boolean) {
+  const [bx, by, br] = [bud.x * h, bud.y * h, bud.r * h];
+  x.globalAlpha = 0.75;
+  x.fillStyle = color;
+  if (!blossom) {
+    x.beginPath();
+    x.ellipse(bx, by, br * 1.3, br * 0.7, bud.tint * 3, 0, Math.PI * 2);
+    x.fill();
+    return;
+  }
+  for (let j = 0; j < 5; j++) {
+    const angle = j * 1.256 + bud.tint;
+    x.beginPath();
+    x.arc(bx + Math.cos(angle) * br * 0.7, by + Math.sin(angle) * br * 0.7, br * 0.55, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.globalAlpha = 0.8;
+  x.fillStyle = "rgb(42,26,20)";
+  x.beginPath();
+  x.arc(bx, by, Math.max(0.6, br * 0.18), 0, Math.PI * 2);
+  x.fill();
+}
+
+function seal(x: Ctx, h: number) {
+  const s = 0.075 * h;
+  const [sx, sy] = [1.36 * h, 0.68 * h];
+  x.globalAlpha = 0.85;
+  x.fillStyle = "rgb(168,50,44)";
+  x.fillRect(sx, sy, s, s);
+  x.globalAlpha = 1;
+  x.strokeStyle = "rgb(239,230,212)";
+  x.lineWidth = s * 0.08;
+  x.strokeRect(sx + s * 0.24, sy + s * 0.18, s * 0.52, s * 0.5);
+  x.beginPath();
+  x.moveTo(sx + s * 0.5, sy + s * 0.18);
+  x.lineTo(sx + s * 0.5, sy + s * 0.68);
+  x.moveTo(sx + s * 0.14, sy + s * 0.8);
+  x.lineTo(sx + s * 0.86, sy + s * 0.8);
+  x.stroke();
+}
+
+function layer(l: Layer, random: () => number, still: boolean): Draw {
   switch (l.kind) {
     case "snow": {
       const flakes = makeFlakes(l.count, random);
@@ -134,6 +202,38 @@ function layer(l: Layer, random: () => number): Draw {
         x.restore();
       };
     }
+    case "inkTree": {
+      const tree = inkTree(random);
+      const strokes = [tree.ground, tree.trunk, tree.branches];
+      const [a, b] = BUDS[l.season].map(([r, g, bl]) => `rgb(${r},${g},${bl})`) as [string, string];
+      const blossoms = l.season === "winter" || l.season === "spring";
+      /** Adds what appears as the drawing moves from `from` to `to`, where part n grows between n - 1 and n. */
+      const paint = (x: Ctx, h: number, from: number, to: number) => {
+        const span = (part: number) => [from, to].map((v) => Math.min(1, Math.max(0, v - part + 1))) as [number, number];
+        x.save();
+        strokes.forEach((list, i) => {
+          const [f, t] = span(i + 1);
+          if (t > f) dabs(x, list, h, f, t);
+        });
+        const [f, t] = span(4).map((v) => Math.round(tree.buds.length * v));
+        for (const bud of tree.buds.slice(f, t)) drawBud(x, bud, h, bud.tint < 0.5 ? a : b, blossoms);
+        if (span(5)[1] === 1 && span(5)[0] < 1) seal(x, h);
+        x.restore();
+      };
+      let start: number | undefined;
+      let cache: { w: number; h: number; ctx: Ctx | null; image: CanvasImageSource; drawn: number } | undefined;
+      return (x, w, h, t) => {
+        start ??= t;
+        const reached = l.parts - 1 + (still ? 1 : Math.min(1, (t - start) / INK_SECONDS));
+        if (cache?.w !== w || cache.h !== h) {
+          const image = surface(w, h);
+          cache = { w, h, ctx: image.getContext("2d") as Ctx | null, image, drawn: 0 };
+        }
+        if (cache.ctx && reached > cache.drawn) paint(cache.ctx, h, cache.drawn, reached);
+        cache.drawn = Math.max(cache.drawn, reached);
+        x.drawImage(cache.image, 0, 0);
+      };
+    }
   }
 }
 
@@ -143,8 +243,8 @@ export interface Stage {
 }
 
 /** A painting with a slow camera drift that its living layers move with, and the light of the hour. */
-export function createStage(x: Ctx, painting: CanvasImageSource, layers: readonly Layer[], time: TimeOfDay, random = Math.random): Stage {
-  const draws = layers.map((l) => layer(l, random));
+export function createStage(x: Ctx, painting: CanvasImageSource, layers: readonly Layer[], time: TimeOfDay, random = Math.random, still = false): Stage {
+  const draws = layers.map((l) => layer(l, random, still));
   const [r, g, b, a] = LIGHT[time];
   let last = 0;
   return {

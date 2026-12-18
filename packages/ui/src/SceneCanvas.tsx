@@ -29,8 +29,8 @@ export function SceneCanvas({ scene, since, seed }: Props) {
     const img = new Image();
     img.onload = () => {
       if (stopped) return;
-      const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()), seed === undefined ? Math.random : seeded(seed));
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const stage = createStage(ctx, img, scene.layers, timeOfDay(new Date()), seed === undefined ? Math.random : seeded(seed), reduce);
       const start = since ?? performance.now();
       const next = () => {
         cancelAnimationFrame(frame);
