@@ -16,12 +16,17 @@ interface Props {
 export function World({ world, onDone, onLeave }: Props) {
   const [since] = useState(() => performance.now());
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
-  const [step, setStep] = useState(0);
+  const last = world.steps.length - 1;
+  const warmth = (n: number) => (last === 0 ? 1 : n / last);
+  const [{ step, layers }, setPlace] = useState(() => ({ step: 0, layers: world.layers(warmth(0), [], 0) }));
+  const setStep = (next: number) => {
+    const t = (performance.now() - since) / 1000;
+    setPlace((place) => ({ step: next, layers: world.layers(warmth(next), place.layers, t) }));
+  };
   const [done, setDone] = useState(false);
   const heading = useRef<HTMLParagraphElement>(null);
-  const last = world.steps.length - 1;
   const current = world.steps[step];
-  const painting = useMemo(() => ({ ...world.painting, layers: world.layers(last === 0 ? 1 : step / last) }), [world, step, last]);
+  const painting = useMemo(() => ({ ...world.painting, layers }), [world.painting, layers]);
   const saved = useRef<Promise<void>>(Promise.resolve());
   const [sound, setSound] = useState(false);
 

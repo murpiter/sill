@@ -1,5 +1,5 @@
 import type { WorldId } from "@sill/core";
-import { season, type Layer } from "@sill/scenes";
+import { POSE_SECONDS, REST, between, season, type Layer, type Pose } from "@sill/scenes";
 import ricePaper from "./art/rice-paper.jpg";
 import sillRain from "./art/sill-rain.jpg";
 import sillTea from "./art/sill-tea.jpg";
@@ -22,8 +22,8 @@ export interface World {
   keepsake: string;
   steps: readonly [Step, ...Step[]];
   painting: Omit<Painting, "layers">;
-  /** The living layers at a warmth from 0 (first step) to 1 (last): the world warms as the steps go on. */
-  layers: (warmth: number) => Layer[];
+  /** The living layers at a warmth from 0 (first step) to 1 (last), so the world warms as the steps go on; `before` are the layers shown until scene second `t`. */
+  layers: (warmth: number, before: readonly Layer[], t: number) => Layer[];
   /** A looping recording the person can turn on; off until they do. */
   sound?: string;
 }
@@ -73,6 +73,32 @@ const treeLayers = (warmth: number): Layer[] => [
   { kind: "inkTree", parts: Math.round(warmth * (treeSteps.length - 1)), season: season(new Date()) },
 ];
 
+const stretchSteps = [
+  { title: "Stand up", text: "Push your chair back. Feet hip-width apart, knees soft. Move gently: nothing should hurt." },
+  { title: "Reach up", text: "Raise your arms and reach the top of your head toward the ceiling. Three slow breaths." },
+  { title: "Lean left", text: "Arms up, lean gently to the left, like a stem in the wind. Three breaths." },
+  { title: "Lean right", text: "Now the other way. Feel the whole side of you. Three breaths." },
+  { title: "Shoulders", text: "Arms down. Five slow circles with your shoulders back, then five forward." },
+  { title: "Fold and rise", text: "Slowly roll down, one vertebra at a time, and hang. Come up just as slowly." },
+] as const;
+
+const stretchPoses: readonly Pose[] = [
+  REST,
+  { ...REST, reach: 1 },
+  { ...REST, reach: 1, lean: -1 },
+  { ...REST, reach: 1, lean: 1 },
+  { ...REST, reach: 0.3, flutter: 1 },
+  { ...REST, fold: 1 },
+];
+
+/** The bamboo moves as you do into this step's pose, from wherever it is on screen. */
+const stretchLayers = (warmth: number, before: readonly Layer[], t: number): Layer[] => {
+  let shown = REST;
+  for (const l of before) if (l.kind === "bamboo") shown = between(l.from, l.to, (t - l.start) / POSE_SECONDS);
+  const to = stretchPoses[Math.round(warmth * (stretchPoses.length - 1))] ?? REST;
+  return [{ kind: "bamboo", from: shown, to, start: t }];
+};
+
 export const WORLDS_BY_ID: Record<WorldId, World> = {
   "warm-apple": {
     id: "warm-apple",
@@ -104,5 +130,15 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     steps: treeSteps,
     painting: { image: ricePaper, alt: "A tree drawn in ink on rice paper, one part at a time", focus: 0.85 },
     layers: treeLayers,
+  },
+  stretch: {
+    id: "stretch",
+    title: "Stretch",
+    takes: "about 4 minutes, standing up",
+    seal: "radial-gradient(circle at 40% 35%, #b5b98a, #4a5233)",
+    keepsake: "A bamboo shoot now stands in a glass of water on your sill.",
+    steps: stretchSteps,
+    painting: { image: ricePaper, alt: "Bamboo in ink on rice paper, bending as you stretch", focus: 0.85 },
+    layers: stretchLayers,
   },
 };

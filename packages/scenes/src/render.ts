@@ -1,4 +1,5 @@
 import { LIGHT, SWAY, breathPhase, flicker, makeDrops, makeFlakes, stepDrops, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
+import { POSE_SECONDS, between, grove } from "./bamboo";
 import { inkTree, type Bud, type Dab } from "./inkTree";
 import type { Season, TimeOfDay } from "./time";
 
@@ -36,6 +37,34 @@ function dabs(x: Ctx, list: readonly Dab[], h: number, from: number, to: number)
     x.arc(d.x * h, d.y * h, Math.max(0.6, d.r * h), 0, Math.PI * 2);
     x.fill();
   }
+}
+
+/** An outer stroke and a lighter core, like a loaded brush: width and ink of each. */
+const BRUSH = [[1, 0.72], [0.55, 0.36]] as const;
+
+/** A tapered stalk segment between two points. */
+function segment(x: Ctx, [x0, y0]: Point, [x1, y1]: Point, w0: number, w1: number, ink = 1) {
+  const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const [nx, ny] = [-(y1 - y0) / l, (x1 - x0) / l];
+  for (const [k, alpha] of BRUSH) {
+    x.globalAlpha = alpha * ink;
+    x.beginPath();
+    x.moveTo(x0 + (nx * w0 * k) / 2, y0 + (ny * w0 * k) / 2);
+    x.quadraticCurveTo((x0 + x1) / 2 + nx * w0 * 0.42 * k, (y0 + y1) / 2 + ny * w0 * 0.42 * k, x1 + (nx * w1 * k) / 2, y1 + (ny * w1 * k) / 2);
+    x.lineTo(x1 - (nx * w1 * k) / 2, y1 - (ny * w1 * k) / 2);
+    x.quadraticCurveTo((x0 + x1) / 2 - nx * w0 * 0.42 * k, (y0 + y1) / 2 - ny * w0 * 0.42 * k, x0 - (nx * w0 * k) / 2, y0 - (ny * w0 * k) / 2);
+    x.fill();
+  }
+}
+
+function bambooLeaf(x: Ctx, [px, py]: Point, angle: number, length: number, ink: number) {
+  const [dx, dy] = [Math.cos(angle) * length, Math.sin(angle) * length];
+  x.globalAlpha = ink;
+  x.beginPath();
+  x.moveTo(px, py);
+  x.quadraticCurveTo(px + dx * 0.5 - dy * 0.18, py + dy * 0.5 + dx * 0.18, px + dx, py + dy);
+  x.quadraticCurveTo(px + dx * 0.5 + dy * 0.12, py + dy * 0.5 - dx * 0.12, px, py);
+  x.fill();
 }
 
 /** An off-screen picture to keep finished drawing in. */
@@ -232,6 +261,43 @@ function layer(l: Layer, random: () => number, still: boolean): Draw {
         if (cache.ctx && reached > cache.drawn) paint(cache.ctx, h, cache.drawn, reached);
         cache.drawn = Math.max(cache.drawn, reached);
         x.drawImage(cache.image, 0, 0);
+      };
+    }
+    case "bamboo": {
+      const stalks = grove(random);
+      return (x, _w, h, t) => {
+        const pose = still ? l.to : between(l.from, l.to, (t - l.start) / POSE_SECONDS);
+        const sway = still ? 0 : (breathPhase(t) - 0.5) * 0.024;
+        x.save();
+        x.fillStyle = "rgb(22,21,18)";
+        x.strokeStyle = "rgb(22,21,18)";
+        for (const s of stalks) {
+          let [ax, ay] = [s.root[0] * h, s.root[1] * h];
+          let angle = -Math.PI / 2;
+          const length = s.segment * (1 + pose.reach * 0.14) * h;
+          const bend = pose.lean * 0.03 + pose.fold * 0.035 + sway + (still ? 0 : Math.sin(t * 0.7 + s.phase) * 0.004);
+          for (let i = 0; i < s.joints.length; i++) {
+            angle += bend * (1 + i * 0.15);
+            const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+            const [bx, by] = [ax + cos * length, ay + sin * length];
+            const width = s.width * h * (1 - (i / s.joints.length) * 0.45);
+            const [gx, gy] = [cos * length * 0.04, sin * length * 0.04];
+            segment(x, [ax + gx, ay + gy], [bx - gx, by - gy], width, width * 0.9);
+            x.globalAlpha = 0.9;
+            x.lineWidth = width * 0.22;
+            x.beginPath();
+            x.moveTo(bx + sin * width * 0.65 - gx, by - cos * width * 0.65 - gy);
+            x.quadraticCurveTo(bx + gx / 2, by + gy / 2, bx - sin * width * 0.65 - gx, by + cos * width * 0.65 - gy);
+            x.stroke();
+            for (const leaf of s.joints[i] ?? []) {
+              const shake = still ? 0 : pose.flutter * Math.sin(t * 9 + leaf.phase) * 0.25 + Math.sin(t * 0.9 + leaf.phase) * 0.05;
+              bambooLeaf(x, [bx, by], angle + leaf.angle + shake, leaf.length * h, leaf.ink);
+            }
+            [ax, ay] = [bx, by];
+          }
+        }
+        segment(x, [0.9 * h, 0.865 * h], [1.5 * h, 0.86 * h], 0.01 * h, 0.003 * h, 0.6);
+        x.restore();
       };
     }
   }

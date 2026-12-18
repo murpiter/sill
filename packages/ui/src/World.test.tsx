@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { LocalStore } from "@sill/core";
 import { MemoryStore } from "@sill/core/testing";
 import { Threshold } from "./Threshold";
-import { WORLDS_BY_ID } from "./worlds";
+import { POSE_SECONDS, type Layer } from "@sill/scenes";
+import { WORLDS_BY_ID, type World } from "./worlds";
 
 const apple = WORLDS_BY_ID["warm-apple"];
 const types = async (store: MemoryStore) => (await store.list()).map((e) => e.type);
@@ -18,6 +19,7 @@ describe("World", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -128,7 +130,7 @@ describe("World", () => {
   it.each(Object.values(WORLDS_BY_ID))("$id keeps its living layers on the painting from the first step to the last", (world) => {
     const inside = (v: number) => v >= 0 && v <= 1;
     for (const warmth of [0, 0.5, 1]) {
-      for (const l of world.layers(warmth)) {
+      for (const l of world.layers(warmth, [], 0)) {
         if ("area" in l) expect(l.area.every(inside)).toBe(true);
         if ("at" in l) expect(l.at.every(inside)).toBe(true);
         if ("hole" in l && l.hole) expect(l.hole.every(inside)).toBe(true);
@@ -137,12 +139,55 @@ describe("World", () => {
   });
 
   it("adds one part of the ink tree per step, from nothing to the seal", () => {
-    const parts = (w: number) => WORLDS_BY_ID["ink-tree"].layers(w).map((l) => (l.kind === "inkTree" ? l.parts : -1));
+    const parts = (w: number) => WORLDS_BY_ID["ink-tree"].layers(w, [], 0).map((l) => (l.kind === "inkTree" ? l.parts : -1));
     expect([0, 0.2, 1].map(parts)).toEqual([[0], [1], [5]]);
   });
 
+  describe("stretch", () => {
+    let now = 0;
+    let layers: MockInstance<World["layers"]>;
+    const bamboo = () =>
+      layers.mock.results.map(({ value }) => {
+        const [l] = value as Layer[];
+        return l?.kind === "bamboo" ? l : undefined;
+      });
+    const press = (name: string, after: number) => {
+      now += after * 1000;
+      fireEvent.click(screen.getByRole("button", { name }));
+    };
+    beforeEach(async () => {
+      now = 0;
+      layers = vi.spyOn(WORLDS_BY_ID.stretch, "layers");
+      vi.spyOn(performance, "now").mockImplementation(() => now);
+      await changeMind(new MemoryStore());
+      fireEvent.click(await screen.findByRole("button", { name: /stretch/i }));
+    });
+
+    it("moves the bamboo from the pose you were in, forward and back", () => {
+      press("Next", 0);
+      press("Next", 10);
+      press("Next", 10);
+      press("Back", 10);
+      expect(bamboo().slice(-2).map((l) => [l?.from.lean, l?.to.lean])).toEqual([[-1, 1], [1, -1]]);
+    });
+
+    it("rises out of the fold when you go back from it", () => {
+      for (let i = 0; i < 5; i++) press("Next", 10);
+      press("Back", 10);
+      expect(bamboo().at(-1)).toMatchObject({ from: { fold: 1 }, to: { fold: 0, flutter: 1 } });
+    });
+
+    it("starts a step taken mid-move from where the bamboo is on screen", () => {
+      press("Next", 10);
+      press("Next", POSE_SECONDS / 2);
+      const from = bamboo().at(-1)?.from;
+      expect(from?.reach).toBeCloseTo(0.5);
+      expect(from?.lean).toBe(0);
+    });
+  });
+
   it("thins the rain as the steps go on", () => {
-    const drops = (w: number) => WORLDS_BY_ID.rain.layers(w).find((l) => l.kind === "rain");
+    const drops = (w: number) => WORLDS_BY_ID.rain.layers(w, [], 0).find((l) => l.kind === "rain");
     expect(drops(1)?.count).toBeGreaterThan(0);
     expect(drops(1)?.count).toBeLessThan(drops(0)?.count ?? 0);
   });

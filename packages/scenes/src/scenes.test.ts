@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { INK_SECONDS, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { INK_SECONDS, POSE_SECONDS, REST, between, grove, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -177,6 +177,60 @@ describe("ink tree", () => {
     expect(calls.pictures).toBe(1);
     expect(calls.screen.arc).toBeUndefined();
     expect(calls.screen.drawImage).toBe(2);
+  });
+});
+
+describe("bamboo", () => {
+  it("eases from one pose to the next and holds there", () => {
+    const left = { ...REST, reach: 1, lean: -1 };
+    expect(between(REST, left, 0)).toEqual(REST);
+    expect(between(REST, left, 1)).toEqual(left);
+    expect(between(REST, left, 7)).toEqual(left);
+    expect(between(REST, left, -1)).toEqual(REST);
+    expect(between(REST, left, 0.5).lean).toBeCloseTo(-0.5);
+  });
+
+  it("is the same grove for the same seed", () => {
+    expect(grove(seeded(5))).toEqual(grove(seeded(5)));
+  });
+
+  it("stays in the part of the paper a phone shows, in every pose, every move between poses and anywhere in the camera's drift", () => {
+    const [w, h] = [1600, 900];
+    const crop = 0.8 * h;
+    const left = 0.85 * (w - crop);
+    const poses = [REST, { ...REST, reach: 1, lean: -1 }, { ...REST, reach: 1, lean: 1 }, { ...REST, reach: 0.3, flutter: 1 }, { ...REST, fold: 1 }];
+    const moves = poses.flatMap((from) => poses.map((to) => [from, to] as const));
+    for (let seed = 0; seed < 20; seed++) {
+      let inside = true;
+      let [tx, ty, s] = [0, 0, 1];
+      const saved: number[][] = [];
+      const onScreen = (x: number, y: number) => {
+        const [sx, sy] = [tx + x * s, ty + y * s];
+        return sx >= left && sx <= left + crop && sy >= 0 && sy <= h;
+      };
+      const ctx = new Proxy({ canvas: { width: w, height: h } } as Record<string | symbol, unknown>, {
+        get: (o, k) => {
+          if (k in o) return o[k];
+          if (k === "translate") return (x: number, y: number) => ([tx, ty] = [tx + x, ty + y]);
+          if (k === "scale") return (k2: number) => (s *= k2);
+          if (k === "save") return () => saved.push([tx, ty, s]);
+          if (k === "restore") return () => ([tx = 0, ty = 0, s = 1] = saved.pop() ?? []);
+          if (k === "moveTo" || k === "lineTo" || k === "quadraticCurveTo")
+            return (...a: number[]) => {
+              for (let i = 0; i < a.length; i += 2) inside &&= onScreen(a[i] ?? 0, a[i + 1] ?? 0);
+            };
+          return () => undefined;
+        },
+        set: (o, k, v) => ((o[k] = v), true),
+      }) as unknown as CanvasRenderingContext2D;
+      for (const [from, to] of moves) {
+        for (const start of [0, 22, 30, 66, 90]) {
+          const stage = createStage(ctx, {} as CanvasImageSource, [{ kind: "bamboo", from, to, start }], "day", seeded(seed), false);
+          for (let t = start; t < start + 2 * POSE_SECONDS; t += 0.3) stage.frame(t);
+        }
+      }
+      expect(inside, `seed ${seed}`).toBe(true);
+    }
   });
 });
 
