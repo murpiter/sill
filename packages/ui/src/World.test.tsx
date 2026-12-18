@@ -115,6 +115,107 @@ describe("World", () => {
     expect(screen.getByText(apple.keepsake)).toBeTruthy();
   });
 
+  it("records the world you chose", async () => {
+    const store = new MemoryStore();
+    await changeMind(store);
+    fireEvent.click(await screen.findByRole("button", { name: /^rain/i }));
+    expect(screen.getByText(WORLDS_BY_ID.rain.steps[0].title)).toBeTruthy();
+    for (let i = 0; i < WORLDS_BY_ID.rain.steps.length; i++) fireEvent.click(screen.getByRole("button", { name: /next|done/i }));
+    expect(screen.getByText(WORLDS_BY_ID.rain.keepsake)).toBeTruthy();
+    await waitFor(async () => expect((await store.list()).at(-1)).toMatchObject({ type: "world_done", world: "rain" }));
+  });
+
+  it.each(Object.values(WORLDS_BY_ID))("$id keeps its living layers on the painting from the first step to the last", (world) => {
+    const inside = (v: number) => v >= 0 && v <= 1;
+    for (const warmth of [0, 0.5, 1]) {
+      for (const l of world.layers(warmth)) {
+        if ("area" in l) expect(l.area.every(inside)).toBe(true);
+        if ("at" in l) expect(l.at.every(inside)).toBe(true);
+        if ("hole" in l && l.hole) expect(l.hole.every(inside)).toBe(true);
+      }
+    }
+  });
+
+  it("thins the rain as the steps go on", () => {
+    const drops = (w: number) => WORLDS_BY_ID.rain.layers(w).find((l) => l.kind === "rain");
+    expect(drops(1)?.count).toBeGreaterThan(0);
+    expect(drops(1)?.count).toBeLessThan(drops(0)?.count ?? 0);
+  });
+
+  describe("sound", () => {
+    const played: { src: string; loop: boolean; paused: boolean }[] = [];
+    let refuse = false;
+    beforeEach(() => {
+      played.length = 0;
+      refuse = false;
+      vi.stubGlobal(
+        "Audio",
+        class {
+          loop = false;
+          volume = 1;
+          paused = true;
+          constructor(readonly src: string) {
+            played.push(this);
+          }
+          abort?: (e: Error) => void;
+          play() {
+            this.paused = false;
+            if (refuse) return Promise.reject(new Error("NotAllowedError"));
+            return new Promise<void>((_, reject) => (this.abort = reject));
+          }
+          pause() {
+            this.paused = true;
+            this.abort?.(new Error("AbortError"));
+          }
+        },
+      );
+    });
+
+    async function openRain() {
+      await changeMind(new MemoryStore());
+      fireEvent.click(await screen.findByRole("button", { name: /^rain/i }));
+      return screen.getByRole("button", { name: "Sound" });
+    }
+
+    it("is off until turned on, loops across steps and stops when you leave", async () => {
+      const toggle = await openRain();
+      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      expect(played).toHaveLength(0);
+      fireEvent.click(toggle);
+      expect(played).toMatchObject([{ src: WORLDS_BY_ID.rain.sound, loop: true, paused: false }]);
+      for (let i = 0; i < WORLDS_BY_ID.rain.steps.length; i++) fireEvent.click(screen.getByRole("button", { name: /next|done/i }));
+      expect(screen.getByRole("button", { name: "Sound" }).getAttribute("aria-pressed")).toBe("true");
+      expect(played).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(played[0]?.paused).toBe(true);
+    });
+
+    it("stops when turned off, even while it is still starting", async () => {
+      const toggle = await openRain();
+      fireEvent.click(toggle);
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      expect(played[0]?.paused).toBe(true);
+      fireEvent.click(toggle);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(played.map((a) => a.paused)).toEqual([true, false]);
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("turns back off when the browser refuses to play", async () => {
+      refuse = true;
+      const toggle = await openRain();
+      fireEvent.click(toggle);
+      await waitFor(() => expect(toggle.getAttribute("aria-pressed")).toBe("false"));
+    });
+
+    it("is not offered by a world without a recording", async () => {
+      await changeMind(new MemoryStore());
+      fireEvent.click(await screen.findByRole("button", { name: /warm apple/i }));
+      expect(screen.queryByRole("button", { name: "Sound" })).toBeNull();
+    });
+  });
+
   it("can be declined", async () => {
     await changeMind(new MemoryStore());
     fireEvent.click(await screen.findByRole("button", { name: /just sit/i }));

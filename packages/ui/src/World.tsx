@@ -23,6 +23,26 @@ export function World({ world, onDone, onLeave }: Props) {
   const current = world.steps[step];
   const painting = useMemo(() => ({ ...world.painting, layers: world.layers(last === 0 ? 1 : step / last) }), [world, step, last]);
   const saved = useRef<Promise<void>>(Promise.resolve());
+  const [sound, setSound] = useState(false);
+
+  useEffect(() => {
+    if (!sound || !world.sound) return;
+    let live = true;
+    const audio = new Audio(world.sound);
+    audio.loop = true;
+    audio.volume = 0.8;
+    audio.play().catch(() => live && setSound(false));
+    return () => {
+      live = false;
+      audio.pause();
+    };
+  }, [sound, world.sound]);
+
+  const toggle = world.sound && (
+    <button className="chip" aria-pressed={sound} onClick={() => setSound((on) => !on)}>
+      Sound
+    </button>
+  );
 
   useEffect(() => heading.current?.focus(), [step, done]);
 
@@ -40,6 +60,7 @@ export function World({ world, onDone, onLeave }: Props) {
           <>
             <p className="line" ref={heading} tabIndex={-1}>You’re here. And so is the world.</p>
             <p className="sub">{world.keepsake}</p>
+            {toggle && <div className="tag"><span className="tag-end">{toggle}</span></div>}
             <div className="actions">
               <button className="primary" onClick={singleClick(onLeave)}>Close</button>
               <a
@@ -60,8 +81,11 @@ export function World({ world, onDone, onLeave }: Props) {
             <>
               <div className="tag">
                 <span>{world.title}</span>
-                <span className="dots" role="img" aria-label={`Step ${step + 1} of ${world.steps.length}`}>
-                  {world.steps.map((_, i) => <span key={i} className={i <= step ? "on" : ""} />)}
+                <span className="tag-end">
+                  {toggle}
+                  <span className="dots" role="img" aria-label={`Step ${step + 1} of ${world.steps.length}`}>
+                    {world.steps.map((_, i) => <span key={i} className={i <= step ? "on" : ""} />)}
+                  </span>
                 </span>
               </div>
               <p className="line" ref={heading} tabIndex={-1}>{current.title}</p>

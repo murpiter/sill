@@ -1,6 +1,8 @@
 import type { WorldId } from "@sill/core";
 import type { Layer } from "@sill/scenes";
+import sillRain from "./art/sill-rain.jpg";
 import sillTea from "./art/sill-tea.jpg";
+import rainSound from "./sound/rain.mp3";
 import type { Painting } from "./scenes";
 
 interface Step {
@@ -21,6 +23,8 @@ export interface World {
   painting: Omit<Painting, "layers">;
   /** The living layers at a warmth from 0 (first step) to 1 (last): the world warms as the steps go on. */
   layers: (warmth: number) => Layer[];
+  /** A looping recording the person can turn on; off until they do. */
+  sound?: string;
 }
 
 const teaLayers = (warmth: number): Layer[] => [
@@ -38,6 +42,22 @@ const warmAppleSteps = [
   { title: "Wait", text: "Blow on it and let it cool until the mug feels good in your hands. Drink slowly." },
 ] as const;
 
+/** The rain thins as the steps go on, until only a few drops fall. */
+const rainLayers = (warmth: number): Layer[] => [
+  { kind: "glow", at: [0.18, 0.57], radius: 0.16, color: [255, 180, 90], strength: 0.12 + warmth * 0.12 },
+  { kind: "glow", at: [0.848, 0.365], radius: 0.014, color: [255, 200, 120], strength: 0.35 },
+  { kind: "rain", area: [0.41, 0, 1, 0.58], count: Math.round(140 * (1 - 0.9 * warmth)), hole: [0.49, 0.52, 0.085, 0.17] },
+  { kind: "ripples", area: [0.69, 0.6, 0.93, 0.67], count: Math.round(12 * (1 - 0.7 * warmth)) },
+];
+
+const rainSteps = [
+  { title: "Find a window", text: "Sit or stand by a window. If it’s raining, open it a little. If not, the rain is here." },
+  { title: "The farthest sound", text: "Listen for the sound furthest away: a car, the wind, someone’s steps. Just name it to yourself." },
+  { title: "The nearest sound", text: "Now the one close by: your breath, the hum of the room, drops on the sill." },
+  { title: "One drop", text: "Find one drop on the glass or in the garden, and follow it until it joins the others." },
+  { title: "A long breath out", text: "Three times, breathe out for longer than you breathe in. The rain is almost over." },
+] as const;
+
 export const WORLDS_BY_ID: Record<WorldId, World> = {
   "warm-apple": {
     id: "warm-apple",
@@ -48,5 +68,16 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     steps: warmAppleSteps,
     painting: { image: sillTea, alt: "A little ink spirit on a windowsill beside steaming tea and a red apple", focus: 0.6 },
     layers: teaLayers,
+  },
+  rain: {
+    id: "rain",
+    title: "Rain",
+    takes: "about 5 minutes, by a window",
+    seal: "radial-gradient(circle at 40% 35%, #9fb0bc, #2c3a44)",
+    keepsake: "A glass drop now sits on your sill.",
+    steps: rainSteps,
+    painting: { image: sillRain, alt: "A crow in a red scarf on a windowsill beside a cup, listening to rain fall on a garden with a stone lantern", focus: 0.52 },
+    layers: rainLayers,
+    sound: rainSound,
   },
 };
