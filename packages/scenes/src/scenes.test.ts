@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breathPhase, breathingIn, createStage, flicker, makeFlakes, pickScene, season, seeded, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { breathPhase, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -55,6 +55,13 @@ describe("layers", () => {
     expect(flakes.every((f) => f.y >= 0 && f.y <= 1 && f.x >= 0 && f.x <= 1)).toBe(true);
   });
 
+  it("keeps every raindrop inside its area, even after a long pause", () => {
+    const random = seq(0.6);
+    const drops = makeDrops(40, random);
+    for (const dt of [0.05, 0.05, 3.7, 0.05, 12]) stepDrops(drops, dt, random);
+    expect(drops.every((d) => d.y >= 0 && d.y <= 1 && d.x >= 0 && d.x <= 1)).toBe(true);
+  });
+
   it("keeps candle flicker between half and full", () => {
     const v = Array.from({ length: 1000 }, (_, i) => flicker(i * 0.37, i));
     expect(Math.min(...v)).toBeGreaterThanOrEqual(0.5);
@@ -75,12 +82,16 @@ describe("layers", () => {
       { kind: "glints", area: [0.6, 0.6, 1, 1], count: 3 },
       { kind: "fireflies", area: [0, 0.3, 1, 0.8], count: 2 },
       { kind: "breath", low: 0.8, high: 0.6 },
+      { kind: "rain", area: [0.4, 0, 1, 0.6], count: 3, hole: [0.45, 0.55, 0.1, 0.2] },
+      { kind: "ripples", area: [0.6, 0.6, 0.9, 0.7], count: 2 },
     ];
     const stage = createStage(ctx, {} as CanvasImageSource, layers, "night", seq(0.1));
     stage.frame(0);
     stage.frame(1);
     expect(calls.filter((c) => c.startsWith("drawImage"))).toHaveLength(2);
     expect(calls.filter((c) => c.startsWith("fillRect")).length).toBeGreaterThan(4);
+    expect(calls.filter((c) => c.startsWith("clip"))).toEqual(["clip:0", "clip:1", "clip:0", "clip:1"]);
+    expect(calls.filter((c) => c.startsWith("save")).length).toBe(calls.filter((c) => c.startsWith("restore")).length);
   });
 });
 

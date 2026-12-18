@@ -13,6 +13,7 @@ body { margin: 0; background: var(--bg); color: var(--paper); font-family: Manro
 .actions { display: flex; flex-direction: column; gap: 10px; }
 button { font: inherit; min-height: 48px; border-radius: 12px; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
 .primary { background: var(--paper); color: var(--ink); border: 0; font-weight: 500; }
 .quiet { background: transparent; color: var(--muted); border: 1px solid #3a403b; }
 .quiet:disabled { opacity: .55; cursor: default; }
@@ -40,6 +41,7 @@ a.button { display: grid; place-items: center; min-height: 48px; border-radius: 
 .sill li { display: flex; align-items: center; gap: 6px; list-style: none; }
 .sill .seal { width: 22px; height: 22px; }
 .world .tag { display: flex; justify-content: space-between; align-items: center; }
+.tag-end { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .dots { display: flex; gap: 8px; }
 .dots span { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #6a6f68; }
 .dots .on { background: var(--warm); border-color: var(--warm); }

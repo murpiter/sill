@@ -4,6 +4,8 @@ import type { TimeOfDay } from "./time";
 export type Point = readonly [x: number, y: number];
 export type Area = readonly [x0: number, y0: number, x1: number, y1: number];
 export type Rgb = readonly [r: number, g: number, b: number];
+/** Radii are fractions of the width and the height. */
+export type Ellipse = readonly [cx: number, cy: number, rx: number, ry: number];
 
 export type Layer =
   | { kind: "snow"; count: number }
@@ -13,7 +15,11 @@ export type Layer =
   | { kind: "glints"; area: Area; count: number }
   | { kind: "fireflies"; area: Area; count: number }
   /** A band of foam that rises with each in-breath between two heights of the painting. */
-  | { kind: "breath"; low: number; high: number };
+  | { kind: "breath"; low: number; high: number }
+  /** Falling streaks inside an area, except where something sits in front of it. */
+  | { kind: "rain"; area: Area; count: number; hole?: Ellipse }
+  /** Rings spreading on water inside an area. */
+  | { kind: "ripples"; area: Area; count: number };
 
 export interface Flake {
   x: number;
@@ -36,6 +42,27 @@ export function stepFlakes(flakes: Flake[], dt: number, random: () => number) {
     if (f.y > 1) {
       f.y -= 1;
       f.x = random();
+    }
+  }
+}
+
+export interface Drop {
+  x: number;
+  y: number;
+  speed: number;
+}
+
+/** Drops in coordinates relative to their area: 0..1 on both axes. */
+export const makeDrops = (count: number, random: () => number): Drop[] =>
+  Array.from({ length: count }, () => ({ x: random(), y: random(), speed: 0.8 + random() * 0.6 }));
+
+/** Moves drops in place; a drop leaving the bottom re-enters at the top. */
+export function stepDrops(drops: Drop[], dt: number, random: () => number) {
+  for (const d of drops) {
+    d.y += d.speed * dt;
+    if (d.y > 1) {
+      d.y %= 1;
+      d.x = random();
     }
   }
 }

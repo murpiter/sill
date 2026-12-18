@@ -1,4 +1,4 @@
-import { LIGHT, SWAY, breathPhase, flicker, makeFlakes, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
+import { LIGHT, SWAY, breathPhase, flicker, makeDrops, makeFlakes, stepDrops, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
 import type { TimeOfDay } from "./time";
 
 type Ctx = CanvasRenderingContext2D;
@@ -88,6 +88,52 @@ function layer(l: Layer, random: () => number): Draw {
         x.fillStyle = band;
         x.fillRect(0, crest - h * 0.08, w, h * 0.13);
       };
+    case "rain": {
+      const [x0, y0, x1, y1] = l.area;
+      const drops = makeDrops(l.count, random);
+      return (x, w, h, _t, dt) => {
+        stepDrops(drops, dt, random);
+        x.save();
+        x.beginPath();
+        x.rect(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h);
+        x.clip();
+        if (l.hole) {
+          const [cx, cy, rx, ry] = l.hole;
+          x.beginPath();
+          x.rect(0, 0, w, h);
+          x.ellipse(cx * w, cy * h, rx * w, ry * h, 0, 0, Math.PI * 2);
+          x.clip("evenodd");
+        }
+        x.strokeStyle = "rgba(214,224,232,0.32)";
+        x.lineWidth = Math.max(1, w / 1100);
+        x.beginPath();
+        for (const d of drops) {
+          const px = (x0 + d.x * (x1 - x0)) * w;
+          const py = (y0 + d.y * (y1 - y0)) * h;
+          x.moveTo(px, py);
+          x.lineTo(px - w * 0.004, py + h * 0.035);
+        }
+        x.stroke();
+        x.restore();
+      };
+    }
+    case "ripples": {
+      const [x0, y0, x1, y1] = l.area;
+      const rings = Array.from({ length: l.count }, () => ({ x: random(), y: random(), age: random() }));
+      return (x, w, h, _t, dt) => {
+        x.save();
+        x.lineWidth = Math.max(1, w / 1400);
+        for (const r of rings) {
+          r.age += dt * 0.7;
+          if (r.age > 1) Object.assign(r, { x: random(), y: random(), age: 0 });
+          x.strokeStyle = `rgba(225,232,236,${(1 - r.age) * 0.35})`;
+          x.beginPath();
+          x.ellipse((x0 + r.x * (x1 - x0)) * w, (y0 + r.y * (y1 - y0)) * h, w * 0.012 * r.age + 1, h * 0.006 * r.age + 1, 0, 0, Math.PI * 2);
+          x.stroke();
+        }
+        x.restore();
+      };
+    }
   }
 }
 
@@ -96,7 +142,7 @@ export interface Stage {
   frame(t: number): void;
 }
 
-/** A painting with a slow camera drift, its living layers and the light of the hour. */
+/** A painting with a slow camera drift that its living layers move with, and the light of the hour. */
 export function createStage(x: Ctx, painting: CanvasImageSource, layers: readonly Layer[], time: TimeOfDay, random = Math.random): Stage {
   const draws = layers.map((l) => layer(l, random));
   const [r, g, b, a] = LIGHT[time];
@@ -107,8 +153,12 @@ export function createStage(x: Ctx, painting: CanvasImageSource, layers: readonl
       last = t;
       const { width: w, height: h } = x.canvas;
       const s = 1.06 + 0.03 * Math.sin(t / 14);
-      x.drawImage(painting, (w - w * s) / 2 + Math.sin(t / 19) * w * 0.012, (h - h * s) / 2, w * s, h * s);
+      x.save();
+      x.translate((w - w * s) / 2 + Math.sin(t / 19) * w * 0.012, (h - h * s) / 2);
+      x.scale(s, s);
+      x.drawImage(painting, 0, 0, w, h);
       for (const d of draws) d(x, w, h, t, dt);
+      x.restore();
       if (a > 0) {
         x.fillStyle = `rgba(${r},${g},${b},${a})`;
         x.fillRect(0, 0, w, h);
