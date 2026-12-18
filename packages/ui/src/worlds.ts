@@ -1,5 +1,6 @@
 import type { WorldId } from "@sill/core";
-import type { Layer } from "@sill/scenes";
+import { season, type Layer } from "@sill/scenes";
+import ricePaper from "./art/rice-paper.jpg";
 import sillRain from "./art/sill-rain.jpg";
 import sillTea from "./art/sill-tea.jpg";
 import rainSound from "./sound/rain.mp3";
@@ -58,6 +59,20 @@ const rainSteps = [
   { title: "A long breath out", text: "Three times, breathe out for longer than you breathe in. The rain is almost over." },
 ] as const;
 
+const treeSteps = [
+  { title: "Paper and a pen", text: "Any sheet, anything that writes. A receipt from your pocket will do. It doesn’t have to be good." },
+  { title: "The ground", text: "One slow line near the bottom. Draw it on an out-breath." },
+  { title: "The trunk", text: "Up from the ground, without hurrying. Let it lean a little; trees do." },
+  { title: "Branches", text: "Three, or five. Each one thinner than the last." },
+  { title: "Leaves, or none", text: "Dots, blossoms, or bare branches, like the ones outside right now." },
+  { title: "Sign it", text: "A small mark in the corner: a letter, a dot, a circle. Now it’s yours." },
+] as const;
+
+/** One more part of the tree with each step: nothing while you find a pen, the seal when you sign. */
+const treeLayers = (warmth: number): Layer[] => [
+  { kind: "inkTree", parts: Math.round(warmth * (treeSteps.length - 1)), season: season(new Date()) },
+];
+
 export const WORLDS_BY_ID: Record<WorldId, World> = {
   "warm-apple": {
     id: "warm-apple",
@@ -79,5 +94,15 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     painting: { image: sillRain, alt: "A crow in a red scarf on a windowsill beside a cup, listening to rain fall on a garden with a stone lantern", focus: 0.52 },
     layers: rainLayers,
     sound: rainSound,
+  },
+  "ink-tree": {
+    id: "ink-tree",
+    title: "A tree you draw",
+    takes: "about 10 minutes, with paper and a pen",
+    seal: "radial-gradient(circle at 40% 35%, #9aa67a, #34402a)",
+    keepsake: "A small tree now grows on your sill.",
+    steps: treeSteps,
+    painting: { image: ricePaper, alt: "A tree drawn in ink on rice paper, one part at a time", focus: 0.85 },
+    layers: treeLayers,
   },
 };

@@ -1,4 +1,4 @@
-import type { TimeOfDay } from "./time";
+import type { Season, TimeOfDay } from "./time";
 
 /** Coordinates are fractions of the painting: 0..1 on both axes. */
 export type Point = readonly [x: number, y: number];
@@ -19,7 +19,9 @@ export type Layer =
   /** Falling streaks inside an area, except where something sits in front of it. */
   | { kind: "rain"; area: Area; count: number; hole?: Ellipse }
   /** Rings spreading on water inside an area. */
-  | { kind: "ripples"; area: Area; count: number };
+  | { kind: "ripples"; area: Area; count: number }
+  /** A tree drawn in ink part by part on a 16:9 painting: ground, trunk, branches, buds, then a seal. The newest part is drawn as you watch. */
+  | { kind: "inkTree"; parts: number; season: Season };
 
 export interface Flake {
   x: number;

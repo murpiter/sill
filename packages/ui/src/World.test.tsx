@@ -136,6 +136,11 @@ describe("World", () => {
     }
   });
 
+  it("adds one part of the ink tree per step, from nothing to the seal", () => {
+    const parts = (w: number) => WORLDS_BY_ID["ink-tree"].layers(w).map((l) => (l.kind === "inkTree" ? l.parts : -1));
+    expect([0, 0.2, 1].map(parts)).toEqual([[0], [1], [5]]);
+  });
+
   it("thins the rain as the steps go on", () => {
     const drops = (w: number) => WORLDS_BY_ID.rain.layers(w).find((l) => l.kind === "rain");
     expect(drops(1)?.count).toBeGreaterThan(0);
