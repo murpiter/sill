@@ -1,19 +1,23 @@
-import { LIGHT, SWAY, breathPhase, flicker, makeDrops, makeFlakes, stepDrops, stepFlakes, type Layer, type Point, type Rgb } from "./layers";
-import { POSE_SECONDS, between, grove } from "./bamboo";
+import { LIGHT, SWAY, breathPhase, flicker, makeDrops, makeFlakes, stepDrops, stepFlakes, type Layer, type Point, type Rgb, type Spot } from "./layers";
+import { grove } from "./bamboo";
+import { POLES, crossarm, wireAt } from "./call";
+import { shownAt } from "./motion";
 import { inkTree, type Bud, type Dab } from "./inkTree";
 import type { Season, TimeOfDay } from "./time";
 
 type Ctx = CanvasRenderingContext2D;
+const INK = "rgb(22,21,18)";
 type Draw = (x: Ctx, w: number, h: number, t: number, dt: number) => void;
 
-function glow(x: Ctx, w: number, h: number, [cx, cy]: Point, radius: number, [r, g, b]: Rgb, a: number) {
-  const R = radius * w;
-  const grad = x.createRadialGradient(cx * w, cy * h, 0, cx * w, cy * h, R);
+/** A soft round light at `px, py` in pixels; it adds light by default, or tints like ink on paper. */
+function glow(x: Ctx, px: number, py: number, R: number, [r, g, b]: Rgb, a: number, blend: GlobalCompositeOperation = "lighter") {
+  const grad = x.createRadialGradient(px, py, 0, px, py, R);
   grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
   grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-  x.globalCompositeOperation = "lighter";
+  x.globalAlpha = 1;
+  x.globalCompositeOperation = blend;
   x.fillStyle = grad;
-  x.fillRect(cx * w - R, cy * h - R, 2 * R, 2 * R);
+  x.fillRect(px - R, py - R, 2 * R, 2 * R);
   x.globalCompositeOperation = "source-over";
 }
 
@@ -29,7 +33,7 @@ const BUDS: Record<Season, readonly [Rgb, Rgb]> = {
 
 /** Draws the dabs that appear as their part grows from `from` to `to`. */
 function dabs(x: Ctx, list: readonly Dab[], h: number, from: number, to: number) {
-  x.fillStyle = "rgb(22,21,18)";
+  x.fillStyle = INK;
   for (const d of list) {
     if (d.at > to || (d.at <= from && from > 0)) continue;
     x.globalAlpha = d.ink * 0.55;
@@ -65,6 +69,56 @@ function bambooLeaf(x: Ctx, [px, py]: Point, angle: number, length: number, ink:
   x.quadraticCurveTo(px + dx * 0.5 - dy * 0.18, py + dy * 0.5 + dx * 0.18, px + dx, py + dy);
   x.quadraticCurveTo(px + dx * 0.5 + dy * 0.12, py + dy * 0.5 - dx * 0.12, px, py);
   x.fill();
+}
+
+const WIRE_LIGHTS = 5;
+const GRASS = [[1.1, 0.86], [1.18, 0.855], [1.21, 0.85], [1.5, 0.6]] as const;
+
+const WARM: Rgb = [255, 190, 110];
+
+/** A small warm light with a halo. */
+function lamp(x: Ctx, px: number, py: number, h: number, a: number) {
+  if (a <= 0) return;
+  glow(x, px, py, 0.02 * h, WARM, 0.7 * a, "source-over");
+  x.globalAlpha = 0.9 * a;
+  x.fillStyle = "#f2b766";
+  x.beginPath();
+  x.arc(px, py, 0.0035 * h, 0, Math.PI * 2);
+  x.fill();
+}
+
+/** A small house in ink standing at `foot`, `size` tall, its window lit by `lit` 0..1. */
+function house(x: Ctx, h: number, [fx, fy]: Spot, size: number, lit: number) {
+  const at = (dx: number, dy: number): Point => [(fx + dx * size) * h, (fy - dy * size) * h];
+  const roof = 0.012 * (size / 0.1) * h;
+  x.fillStyle = INK;
+  segment(x, at(-0.62, 0.55), at(0, 0.95), roof, roof / 2, 0.8);
+  segment(x, at(0, 0.95), at(0.62, 0.55), roof / 2, roof, 0.8);
+  for (const side of [-0.5, 0.5]) segment(x, at(side, 0.5), at(side, 0), 0.007 * h, 0.008 * h, 0.65);
+  const [wx, wy] = at(-0.14, 0.42);
+  const [ww, wh] = [0.28 * size * h, 0.22 * size * h];
+  x.globalAlpha = 0.85;
+  x.fillRect(wx, wy, ww, wh);
+  if (lit <= 0) return;
+  x.globalAlpha = lit;
+  x.fillStyle = "#f2b766";
+  x.fillRect(wx + ww * 0.12, wy + wh * 0.14, ww * 0.76, wh * 0.72);
+  glow(x, wx + ww / 2, wy + wh / 2, 0.6 * size * h, WARM, 0.42 * lit, "source-over");
+}
+
+/** A thin new moon, `a` 0..1 risen. */
+function moon(x: Ctx, h: number, a: number) {
+  const [mx, my, r] = [1.2 * h, 0.2 * h, 0.035 * h];
+  x.save();
+  x.beginPath();
+  x.arc(mx, my, r, 0, Math.PI * 2);
+  x.clip();
+  x.globalAlpha = 0.75 * a;
+  x.beginPath();
+  x.rect(mx - 2 * r, my - 2 * r, 4 * r, 4 * r);
+  x.arc(mx + 0.45 * r, my - 0.28 * r, 0.94 * r, 0, Math.PI * 2);
+  x.fill("evenodd");
+  x.restore();
 }
 
 /** An off-screen picture to keep finished drawing in. */
@@ -147,11 +201,11 @@ function layer(l: Layer, random: () => number, still: boolean): Draw {
     }
     case "glow": {
       const seed = random() * 6;
-      return (x, w, h, t) => glow(x, w, h, l.at, l.radius, l.color, l.strength * flicker(t, seed));
+      return (x, w, h, t) => glow(x, l.at[0] * w, l.at[1] * h, l.radius * w, l.color, l.strength * flicker(t, seed));
     }
     case "mist":
       return (x, w, h, t) =>
-        l.rows.forEach((y, i) => glow(x, w, h, [((t * (0.008 + i * 0.004)) % 1.6) - 0.3, y], 0.35, [245, 242, 235], 0.22));
+        l.rows.forEach((y, i) => glow(x, (((t * (0.008 + i * 0.004)) % 1.6) - 0.3) * w, y * h, 0.35 * w, [245, 242, 235], 0.22));
     case "glints": {
       const [x0, y0, x1, y1] = l.area;
       const pts = Array.from({ length: l.count }, () => ({ x: x0 + random() * (x1 - x0), y: y0 + random() * (y1 - y0), s: random() * 9 }));
@@ -170,7 +224,7 @@ function layer(l: Layer, random: () => number, still: boolean): Draw {
       return (x, w, h, t) => {
         for (const f of flies) {
           const a = 0.2 + 0.3 * Math.max(0, Math.sin(t * 1.3 + f.s));
-          glow(x, w, h, [f.x + Math.sin(t * 0.3 + f.s) * 0.03, f.y + Math.cos(t * 0.4 + f.s) * 0.03], 0.01, [255, 230, 150], a);
+          glow(x, (f.x + Math.sin(t * 0.3 + f.s) * 0.03) * w, (f.y + Math.cos(t * 0.4 + f.s) * 0.03) * h, 0.01 * w, [255, 230, 150], a);
         }
       };
     }
@@ -263,14 +317,60 @@ function layer(l: Layer, random: () => number, still: boolean): Draw {
         x.drawImage(cache.image, 0, 0);
       };
     }
+    case "call":
+      return (x, _w, h, t) => {
+        const now = still ? l.to : shownAt(l, t);
+        x.save();
+        x.fillStyle = INK;
+        x.strokeStyle = INK;
+        segment(x, [0.86 * h, 0.86 * h], [1.53 * h, 0.85 * h], 0.012 * h, 0.003 * h, 0.75);
+        x.globalAlpha = 0.4;
+        x.lineWidth = 0.005 * h;
+        x.beginPath();
+        x.moveTo(1.12 * h, 0.86 * h);
+        x.bezierCurveTo(1.24 * h, 0.84 * h, 1.3 * h, 0.6 * h, 1.42 * h, 0.6 * h);
+        x.lineTo(1.53 * h, 0.6 * h);
+        x.stroke();
+        for (const [gx, gy] of GRASS) {
+          segment(x, [gx * h, gy * h], [(gx - 0.006) * h, (gy - 0.025) * h], 0.003 * h, 0.0008 * h, 0.7);
+          segment(x, [(gx + 0.004) * h, gy * h], [(gx + 0.01) * h, (gy - 0.02) * h], 0.003 * h, 0.0008 * h, 0.6);
+        }
+        if (now.moon > 0.01) moon(x, h, now.moon);
+        for (const pole of POLES) {
+          const [[px, py], [ax, ay]] = [pole, crossarm(pole)];
+          segment(x, [px * h, py * h], [(px + 0.002) * h, (ay - 0.01) * h], 0.008 * h, 0.005 * h);
+          segment(x, [(ax - 0.025) * h, (ay + 0.0015) * h], [(ax + 0.025) * h, (ay - 0.0015) * h], 0.004 * h, 0.004 * h, 0.9);
+        }
+        x.globalAlpha = 0.6;
+        x.lineWidth = 0.0022 * h;
+        x.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const [wx, wy] = wireAt(i / 40);
+          if (i === 0) x.moveTo(wx * h, wy * h);
+          else x.lineTo(wx * h, wy * h);
+        }
+        x.stroke();
+        house(x, h, [0.95, 0.86], 0.14, now.mine);
+        house(x, h, [1.47, 0.6], 0.08, now.theirs);
+        for (const [amount, away] of [[now.out, true], [now.back, false]] as const) {
+          for (let i = 0; i < WIRE_LIGHTS; i++) {
+            const shown = Math.min(1, Math.max(0, amount * WIRE_LIGHTS - i));
+            if (shown === 0) continue;
+            const run = still ? (i + 0.25) / WIRE_LIGHTS : (t * 0.12 + i / WIRE_LIGHTS) % 1;
+            const [wx, wy] = wireAt(away ? run : 1 - run);
+            lamp(x, wx * h, (wy - 0.004) * h, h, still ? 1 : shown * Math.sin(run * Math.PI));
+          }
+        }
+        x.restore();
+      };
     case "bamboo": {
       const stalks = grove(random);
       return (x, _w, h, t) => {
-        const pose = still ? l.to : between(l.from, l.to, (t - l.start) / POSE_SECONDS);
+        const pose = still ? l.to : shownAt(l, t);
         const sway = still ? 0 : (breathPhase(t) - 0.5) * 0.024;
         x.save();
-        x.fillStyle = "rgb(22,21,18)";
-        x.strokeStyle = "rgb(22,21,18)";
+        x.fillStyle = INK;
+        x.strokeStyle = INK;
         for (const s of stalks) {
           let [ax, ay] = [s.root[0] * h, s.root[1] * h];
           let angle = -Math.PI / 2;
