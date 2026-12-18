@@ -1,5 +1,5 @@
 import type { WorldId } from "@sill/core";
-import { POSE_SECONDS, REST, between, season, type Layer, type Pose } from "@sill/scenes";
+import { DARK, REST, season, shownAt, type Call, type Layer, type Pose } from "@sill/scenes";
 import ricePaper from "./art/rice-paper.jpg";
 import sillRain from "./art/sill-rain.jpg";
 import sillTea from "./art/sill-tea.jpg";
@@ -91,13 +91,38 @@ const stretchPoses: readonly Pose[] = [
   { ...REST, fold: 1 },
 ];
 
-/** The bamboo moves as you do into this step's pose, from wherever it is on screen. */
-const stretchLayers = (warmth: number, before: readonly Layer[], t: number): Layer[] => {
-  let shown = REST;
-  for (const l of before) if (l.kind === "bamboo") shown = between(l.from, l.to, (t - l.start) / POSE_SECONDS);
-  const to = stretchPoses[Math.round(warmth * (stretchPoses.length - 1))] ?? REST;
-  return [{ kind: "bamboo", from: shown, to, start: t }];
-};
+type Moving = Extract<Layer, { start: number }>;
+
+/** A layer that moves into each step's state from wherever it is on screen, starting from `rest`. */
+const moving =
+  <L extends Moving>(kind: L["kind"], rest: L["to"], states: readonly L["to"][]): World["layers"] =>
+  (warmth, before, t) => {
+    const current = before.find((l): l is L => l.kind === kind);
+    const to = states[Math.round(warmth * (states.length - 1))] ?? rest;
+    return [{ kind, from: current ? shownAt<L["to"]>(current, t) : rest, to, start: t } as L];
+  };
+
+/** The bamboo moves as you do. */
+const stretchLayers = moving("bamboo", REST, stretchPoses);
+
+const callSteps = [
+  { title: "Someone you miss", text: "Think of someone you miss and haven’t talked to in a while. Not a call you should make: one you’d like to." },
+  { title: "No reason needed", text: "“I was thinking of you” is enough. Say the first line to yourself." },
+  { title: "Call", text: "Call, or leave a voice message if a call feels like too much right now. If no one picks up, that’s fine too: the thread is already out there." },
+  { title: "Ask, and listen", text: "Ask one question and listen all the way to the end, without planning your answer." },
+  { title: "A warm goodbye", text: "Say it was good to talk. Then put the phone face down and sit for a minute." },
+] as const;
+
+const callEvenings: readonly Call[] = [
+  { ...DARK, mine: 0.6 },
+  { ...DARK, mine: 1, out: 0.35 },
+  { ...DARK, mine: 1, theirs: 0.8, out: 1 },
+  { mine: 1, theirs: 1, out: 0.5, back: 1, moon: 0.3 },
+  { mine: 1, theirs: 1, out: 0.3, back: 0.3, moon: 1 },
+];
+
+/** Your window lights first, then lights run along the wire to theirs and back. */
+const callLayers = moving("call", DARK, callEvenings);
 
 export const WORLDS_BY_ID: Record<WorldId, World> = {
   "warm-apple": {
@@ -140,5 +165,15 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     steps: stretchSteps,
     painting: { image: ricePaper, alt: "Bamboo in ink on rice paper, bending as you stretch", focus: 0.85 },
     layers: stretchLayers,
+  },
+  call: {
+    id: "call",
+    title: "Call a friend",
+    takes: "about 10 minutes, with your phone",
+    seal: "radial-gradient(circle at 40% 35%, #e0b072, #6b4424)",
+    keepsake: "A paper crane now sits on your sill.",
+    steps: callSteps,
+    painting: { image: ricePaper, alt: "Two small ink houses joined by a wire, their windows lighting up one by one", focus: 0.85 },
+    layers: callLayers,
   },
 };

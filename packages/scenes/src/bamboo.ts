@@ -1,15 +1,12 @@
 import type { Spot } from "./layers";
 
 /** How the bamboo stands: `reach` 0..1 taller, `lean` -1..1 left to right, `flutter` 0..1 shaking leaves, `fold` 0..1 bowing over. */
-export interface Pose {
+export type Pose = {
   reach: number;
   lean: number;
   flutter: number;
   fold: number;
-}
-
-/** Seconds the bamboo takes to move into a new pose. */
-export const POSE_SECONDS = 2.5;
+};
 
 export const REST: Pose = { reach: 0, lean: 0, flutter: 0, fold: 0 };
 
@@ -56,11 +53,3 @@ export const grove = (random: () => number): Stalk[] =>
       }));
     }),
   }));
-
-/** The pose `p` of the way from `a` to `b`, eased so a change of step starts and ends softly. */
-export function between(a: Pose, b: Pose, p: number): Pose {
-  const k = Math.min(1, Math.max(0, p));
-  const e = k * k * (3 - 2 * k);
-  const mix = (key: keyof Pose) => a[key] + (b[key] - a[key]) * e;
-  return { reach: mix("reach"), lean: mix("lean"), flutter: mix("flutter"), fold: mix("fold") };
-}

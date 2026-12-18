@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { INK_SECONDS, POSE_SECONDS, REST, between, grove, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { DARK, INK_SECONDS, MOVE_SECONDS, POLES, REST, crossarm, between, grove, wireAt, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -195,42 +195,42 @@ describe("bamboo", () => {
   });
 
   it("stays in the part of the paper a phone shows, in every pose, every move between poses and anywhere in the camera's drift", () => {
-    const [w, h] = [1600, 900];
-    const crop = 0.8 * h;
-    const left = 0.85 * (w - crop);
     const poses = [REST, { ...REST, reach: 1, lean: -1 }, { ...REST, reach: 1, lean: 1 }, { ...REST, reach: 0.3, flutter: 1 }, { ...REST, fold: 1 }];
-    const moves = poses.flatMap((from) => poses.map((to) => [from, to] as const));
     for (let seed = 0; seed < 20; seed++) {
-      let inside = true;
-      let [tx, ty, s] = [0, 0, 1];
-      const saved: number[][] = [];
-      const onScreen = (x: number, y: number) => {
-        const [sx, sy] = [tx + x * s, ty + y * s];
-        return sx >= left && sx <= left + crop && sy >= 0 && sy <= h;
-      };
-      const ctx = new Proxy({ canvas: { width: w, height: h } } as Record<string | symbol, unknown>, {
-        get: (o, k) => {
-          if (k in o) return o[k];
-          if (k === "translate") return (x: number, y: number) => ([tx, ty] = [tx + x, ty + y]);
-          if (k === "scale") return (k2: number) => (s *= k2);
-          if (k === "save") return () => saved.push([tx, ty, s]);
-          if (k === "restore") return () => ([tx = 0, ty = 0, s = 1] = saved.pop() ?? []);
-          if (k === "moveTo" || k === "lineTo" || k === "quadraticCurveTo")
-            return (...a: number[]) => {
-              for (let i = 0; i < a.length; i += 2) inside &&= onScreen(a[i] ?? 0, a[i + 1] ?? 0);
-            };
-          return () => undefined;
-        },
-        set: (o, k, v) => ((o[k] = v), true),
-      }) as unknown as CanvasRenderingContext2D;
-      for (const [from, to] of moves) {
-        for (const start of [0, 22, 30, 66, 90]) {
-          const stage = createStage(ctx, {} as CanvasImageSource, [{ kind: "bamboo", from, to, start }], "day", seeded(seed), false);
-          for (let t = start; t < start + 2 * POSE_SECONDS; t += 0.3) stage.frame(t);
-        }
-      }
+      const inside = poses.every((from) => poses.every((to) => staysInPhoneCrop((start) => ({ kind: "bamboo", from, to, start }), seed)));
       expect(inside, `seed ${seed}`).toBe(true);
     }
+  });
+});
+
+describe("call", () => {
+  const lit = { mine: 1, theirs: 1, out: 1, back: 1, moon: 1 };
+
+  it("stays in the part of the paper a phone shows, dark or lit, as it moves between them", () => {
+    for (const [from, to] of [[DARK, lit], [lit, DARK]] as const) {
+      expect(staysInPhoneCrop((start) => ({ kind: "call", from, to, start }), 0)).toBe(true);
+    }
+  });
+
+  it("hangs the wire from the top of one pole to the other, sagging in between", () => {
+    POLES.forEach((pole, end) => expect(wireAt(end)).toEqual(crossarm(pole)));
+    expect(wireAt(0.5)[1]).toBeGreaterThan((wireAt(0)[1] + wireAt(1)[1]) / 2);
+  });
+
+  it("runs no lights along the wire until the call begins, and every light shows when still", () => {
+    const arcs = (call: typeof lit, still = false) => {
+      let n = 0;
+      const ctx = new Proxy({ canvas: { width: 1600, height: 900 } } as Record<string | symbol, unknown>, {
+        get: (o, k) => (k in o ? o[k] : k === "arc" ? () => n++ : () => ({ addColorStop: () => undefined })),
+        set: (o, k, v) => ((o[k] = v), true),
+      }) as unknown as CanvasRenderingContext2D;
+      createStage(ctx, {} as CanvasImageSource, [{ kind: "call", from: call, to: call, start: 0 }], "day", seeded(1), still).frame(1);
+      return n;
+    };
+    expect(arcs({ ...lit, out: 0, back: 0, moon: 0 })).toBe(0);
+    expect(arcs({ ...lit, back: 0, moon: 0 })).toBe(5);
+    expect(arcs({ ...lit, moon: 0 }, true)).toBe(10);
+    expect(arcs({ ...lit, out: 0.35, back: 0, moon: 0 }, true)).toBe(2);
   });
 });
 
@@ -249,3 +249,40 @@ describe("breath", () => {
     expect([breathingIn(1), breathingIn(6), breathingIn(11)]).toEqual([true, false, true]);
   });
 });
+
+/** Whether everything a moving layer draws stays in the 4:5 part of a 16:9 painting a phone shows at focus 0.85, through the move and anywhere in the camera's drift. */
+function staysInPhoneCrop(layer: (start: number) => Layer, seed: number) {
+  const [w, h] = [1600, 900];
+  const crop = 0.8 * h;
+  const left = 0.85 * (w - crop);
+  let inside = true;
+  let [tx, ty, s] = [0, 0, 1];
+  const saved: number[][] = [];
+  const check = (x: number, y: number) => {
+    const [sx, sy] = [tx + x * s, ty + y * s];
+    inside &&= sx >= left && sx <= left + crop && sy >= 0 && sy <= h;
+  };
+  const ctx = new Proxy({ canvas: { width: w, height: h } } as Record<string | symbol, unknown>, {
+    get: (o, k) => {
+      if (k in o) return o[k];
+      if (k === "translate") return (x: number, y: number) => ([tx, ty] = [tx + x, ty + y]);
+      if (k === "scale") return (k2: number) => (s *= k2);
+      if (k === "save") return () => saved.push([tx, ty, s]);
+      if (k === "restore") return () => ([tx = 0, ty = 0, s = 1] = saved.pop() ?? []);
+      if (k === "fillRect") return (x: number, y: number, rw: number, rh: number) => [check(x, y), check(x + rw, y + rh)];
+      if (k === "arc") return (x: number, y: number, r: number) => [check(x - r, y - r), check(x + r, y + r)];
+      if (k === "moveTo" || k === "lineTo" || k === "quadraticCurveTo" || k === "bezierCurveTo")
+        return (...a: number[]) => {
+          for (let i = 0; i < a.length; i += 2) check(a[i] ?? 0, a[i + 1] ?? 0);
+        };
+      if (k === "createRadialGradient") return () => ({ addColorStop: () => undefined });
+      return () => undefined;
+    },
+    set: (o, k, v) => ((o[k] = v), true),
+  }) as unknown as CanvasRenderingContext2D;
+  for (const start of [0, 22, 30, 66, 90]) {
+    const stage = createStage(ctx, {} as CanvasImageSource, [layer(start)], "day", seeded(seed), false);
+    for (let t = start; t < start + 2 * MOVE_SECONDS; t += 0.3) stage.frame(t);
+  }
+  return inside;
+}

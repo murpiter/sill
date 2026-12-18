@@ -1,4 +1,6 @@
 import type { Pose } from "./bamboo";
+import type { Call } from "./call";
+import type { Move } from "./motion";
 import type { Season, TimeOfDay } from "./time";
 
 /** Coordinates are fractions of the painting: 0..1 on both axes. */
@@ -26,7 +28,9 @@ export type Layer =
   /** A tree drawn in ink part by part on a 16:9 painting: ground, trunk, branches, buds, then a seal. The newest part is drawn as you watch. */
   | { kind: "inkTree"; parts: number; season: Season }
   /** Bamboo in ink on a 16:9 painting, moving from one pose to the next and swaying with the breath. */
-  | { kind: "bamboo"; from: Pose; to: Pose; /** Scene seconds the move began. */ start: number };
+  | ({ kind: "bamboo" } & Move<Pose>)
+  /** Two ink houses joined by a wire: windows light up, and lights run along the wire between them. */
+  | ({ kind: "call" } & Move<Call>);
 
 export interface Flake {
   x: number;

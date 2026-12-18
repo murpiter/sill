@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { LocalStore } from "@sill/core";
 import { MemoryStore } from "@sill/core/testing";
 import { Threshold } from "./Threshold";
-import { POSE_SECONDS, type Layer } from "@sill/scenes";
+import { MOVE_SECONDS, type Layer } from "@sill/scenes";
 import { WORLDS_BY_ID, type World } from "./worlds";
 
 const apple = WORLDS_BY_ID["warm-apple"];
@@ -179,11 +179,19 @@ describe("World", () => {
 
     it("starts a step taken mid-move from where the bamboo is on screen", () => {
       press("Next", 10);
-      press("Next", POSE_SECONDS / 2);
+      press("Next", MOVE_SECONDS / 2);
       const from = bamboo().at(-1)?.from;
       expect(from?.reach).toBeCloseTo(0.5);
       expect(from?.lean).toBe(0);
     });
+  });
+
+  it("lights your window first, then theirs, and ends with the moon", () => {
+    const call = WORLDS_BY_ID.call;
+    let layers = call.layers(0, [], 0);
+    expect(layers[0]).toMatchObject({ kind: "call", from: { mine: 0 }, to: { mine: 0.6, theirs: 0 } });
+    layers = call.layers(1, layers, 10);
+    expect(layers[0]).toMatchObject({ from: { mine: 0.6 }, to: { theirs: 1, moon: 1 }, start: 10 });
   });
 
   it("thins the rain as the steps go on", () => {
