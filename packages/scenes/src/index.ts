@@ -6,3 +6,4 @@ export * from "./inkTree";
 export * from "./bamboo";
 export * from "./call";
 export * from "./motion";
+export * from "./walk";

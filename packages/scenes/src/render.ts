@@ -4,22 +4,10 @@ import { POLES, crossarm, wireAt } from "./call";
 import { shownAt } from "./motion";
 import { inkTree, type Bud, type Dab } from "./inkTree";
 import type { Season, TimeOfDay } from "./time";
+import { INK, LIT, WARM, glow, segment, type Ctx } from "./ink";
+import { walkDrawing } from "./walk";
 
-type Ctx = CanvasRenderingContext2D;
-const INK = "rgb(22,21,18)";
 type Draw = (x: Ctx, w: number, h: number, t: number, dt: number) => void;
-
-/** A soft round light at `px, py` in pixels; it adds light by default, or tints like ink on paper. */
-function glow(x: Ctx, px: number, py: number, R: number, [r, g, b]: Rgb, a: number, blend: GlobalCompositeOperation = "lighter") {
-  const grad = x.createRadialGradient(px, py, 0, px, py, R);
-  grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
-  grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-  x.globalAlpha = 1;
-  x.globalCompositeOperation = blend;
-  x.fillStyle = grad;
-  x.fillRect(px - R, py - R, 2 * R, 2 * R);
-  x.globalCompositeOperation = "source-over";
-}
 
 /** Seconds the newest part of an ink drawing takes to appear. */
 export const INK_SECONDS = 2.6;
@@ -43,24 +31,6 @@ function dabs(x: Ctx, list: readonly Dab[], h: number, from: number, to: number)
   }
 }
 
-/** An outer stroke and a lighter core, like a loaded brush: width and ink of each. */
-const BRUSH = [[1, 0.72], [0.55, 0.36]] as const;
-
-/** A tapered stalk segment between two points. */
-function segment(x: Ctx, [x0, y0]: Point, [x1, y1]: Point, w0: number, w1: number, ink = 1) {
-  const l = Math.hypot(x1 - x0, y1 - y0) || 1;
-  const [nx, ny] = [-(y1 - y0) / l, (x1 - x0) / l];
-  for (const [k, alpha] of BRUSH) {
-    x.globalAlpha = alpha * ink;
-    x.beginPath();
-    x.moveTo(x0 + (nx * w0 * k) / 2, y0 + (ny * w0 * k) / 2);
-    x.quadraticCurveTo((x0 + x1) / 2 + nx * w0 * 0.42 * k, (y0 + y1) / 2 + ny * w0 * 0.42 * k, x1 + (nx * w1 * k) / 2, y1 + (ny * w1 * k) / 2);
-    x.lineTo(x1 - (nx * w1 * k) / 2, y1 - (ny * w1 * k) / 2);
-    x.quadraticCurveTo((x0 + x1) / 2 - nx * w0 * 0.42 * k, (y0 + y1) / 2 - ny * w0 * 0.42 * k, x0 - (nx * w0 * k) / 2, y0 - (ny * w0 * k) / 2);
-    x.fill();
-  }
-}
-
 function bambooLeaf(x: Ctx, [px, py]: Point, angle: number, length: number, ink: number) {
   const [dx, dy] = [Math.cos(angle) * length, Math.sin(angle) * length];
   x.globalAlpha = ink;
@@ -74,14 +44,12 @@ function bambooLeaf(x: Ctx, [px, py]: Point, angle: number, length: number, ink:
 const WIRE_LIGHTS = 5;
 const GRASS = [[1.1, 0.86], [1.18, 0.855], [1.21, 0.85], [1.5, 0.6]] as const;
 
-const WARM: Rgb = [255, 190, 110];
-
 /** A small warm light with a halo. */
 function lamp(x: Ctx, px: number, py: number, h: number, a: number) {
   if (a <= 0) return;
   glow(x, px, py, 0.02 * h, WARM, 0.7 * a, "source-over");
   x.globalAlpha = 0.9 * a;
-  x.fillStyle = "#f2b766";
+  x.fillStyle = LIT;
   x.beginPath();
   x.arc(px, py, 0.0035 * h, 0, Math.PI * 2);
   x.fill();
@@ -101,7 +69,7 @@ function house(x: Ctx, h: number, [fx, fy]: Spot, size: number, lit: number) {
   x.fillRect(wx, wy, ww, wh);
   if (lit <= 0) return;
   x.globalAlpha = lit;
-  x.fillStyle = "#f2b766";
+  x.fillStyle = LIT;
   x.fillRect(wx + ww * 0.12, wy + wh * 0.14, ww * 0.76, wh * 0.72);
   glow(x, wx + ww / 2, wy + wh / 2, 0.6 * size * h, WARM, 0.42 * lit, "source-over");
 }
@@ -363,6 +331,10 @@ function layer(l: Layer, random: () => number, still: boolean): Draw {
         }
         x.restore();
       };
+    case "walk": {
+      const draw = walkDrawing(random);
+      return (x, _w, h, t) => draw(x, h, t, still ? l.to : shownAt(l, t), still);
+    }
     case "bamboo": {
       const stalks = grove(random);
       return (x, _w, h, t) => {
