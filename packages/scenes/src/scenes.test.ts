@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DARK, INK_SECONDS, MOVE_SECONDS, POLES, REST, crossarm, between, grove, wireAt, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
+import { DARK, INK_SECONDS, INDOORS, MOVE_SECONDS, POLES, REST, crossarm, pathAt, between, grove, wireAt, breathPhase, inkTree, breathingIn, createStage, flicker, makeDrops, makeFlakes, pickScene, season, seeded, stepDrops, stepFlakes, timeOfDay, type Layer, type SceneMeta } from "./index";
 
 const cat: SceneMeta[] = [
   { id: "summer-rain", kind: "window", seasons: ["summer"] },
@@ -218,19 +218,33 @@ describe("call", () => {
   });
 
   it("runs no lights along the wire until the call begins, and every light shows when still", () => {
-    const arcs = (call: typeof lit, still = false) => {
-      let n = 0;
-      const ctx = new Proxy({ canvas: { width: 1600, height: 900 } } as Record<string | symbol, unknown>, {
-        get: (o, k) => (k in o ? o[k] : k === "arc" ? () => n++ : () => ({ addColorStop: () => undefined })),
-        set: (o, k, v) => ((o[k] = v), true),
-      }) as unknown as CanvasRenderingContext2D;
-      createStage(ctx, {} as CanvasImageSource, [{ kind: "call", from: call, to: call, start: 0 }], "day", seeded(1), still).frame(1);
-      return n;
-    };
+    const arcs = (call: typeof lit, still = false) => count("arc", { kind: "call", from: call, to: call, start: 0 }, still);
     expect(arcs({ ...lit, out: 0, back: 0, moon: 0 })).toBe(0);
     expect(arcs({ ...lit, back: 0, moon: 0 })).toBe(5);
     expect(arcs({ ...lit, moon: 0 }, true)).toBe(10);
     expect(arcs({ ...lit, out: 0.35, back: 0, moon: 0 }, true)).toBe(2);
+  });
+});
+
+describe("walk", () => {
+  const home = { door: 1, out: 1, lamp: 1, back: 1, birds: 1 };
+
+  it("stays in the part of the paper a phone shows, indoors or home again, as it moves between them", () => {
+    for (const [from, to] of [[INDOORS, home], [home, INDOORS]] as const) {
+      expect(staysInPhoneCrop((start) => ({ kind: "walk", from, to, start }), 0)).toBe(true);
+    }
+  });
+
+  it("leaves footprints along the path out, then back", () => {
+    const prints = (walk: typeof home) => count("ellipse", { kind: "walk", from: walk, to: walk, start: 0 }, true);
+    const none = prints(INDOORS);
+    expect(prints({ ...home, back: 0 }) - none).toBe(14);
+    expect(prints(home) - none).toBe(28);
+  });
+
+  it("starts the path at your door and narrows it toward the corner", () => {
+    expect(pathAt(0).slice(0, 2)).toEqual([1.0, 0.87]);
+    expect(pathAt(1)[2]).toBeLessThan(pathAt(0)[2]);
   });
 });
 
@@ -271,6 +285,11 @@ function staysInPhoneCrop(layer: (start: number) => Layer, seed: number) {
       if (k === "restore") return () => ([tx = 0, ty = 0, s = 1] = saved.pop() ?? []);
       if (k === "fillRect") return (x: number, y: number, rw: number, rh: number) => [check(x, y), check(x + rw, y + rh)];
       if (k === "arc") return (x: number, y: number, r: number) => [check(x - r, y - r), check(x + r, y + r)];
+      if (k === "ellipse")
+        return (x: number, y: number, rx: number, ry: number) => {
+          const r = Math.max(rx, ry);
+          return [check(x - r, y - r), check(x + r, y + r)];
+        };
       if (k === "moveTo" || k === "lineTo" || k === "quadraticCurveTo" || k === "bezierCurveTo")
         return (...a: number[]) => {
           for (let i = 0; i < a.length; i += 2) check(a[i] ?? 0, a[i + 1] ?? 0);
@@ -285,4 +304,15 @@ function staysInPhoneCrop(layer: (start: number) => Layer, seed: number) {
     for (let t = start; t < start + 2 * MOVE_SECONDS; t += 0.3) stage.frame(t);
   }
   return inside;
+}
+
+/** How many times one frame of a layer calls the canvas `method`. */
+function count(method: string, layer: Layer, still = false) {
+  let n = 0;
+  const ctx = new Proxy({ canvas: { width: 1600, height: 900 } } as Record<string | symbol, unknown>, {
+    get: (o, k) => (k in o ? o[k] : k === method ? () => n++ : () => ({ addColorStop: () => undefined })),
+    set: (o, k, v) => ((o[k] = v), true),
+  }) as unknown as CanvasRenderingContext2D;
+  createStage(ctx, {} as CanvasImageSource, [layer], "day", seeded(1), still).frame(1);
+  return n;
 }

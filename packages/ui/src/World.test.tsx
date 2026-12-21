@@ -194,6 +194,14 @@ describe("World", () => {
     expect(layers[0]).toMatchObject({ from: { mine: 0.6 }, to: { theirs: 1, moon: 1 }, start: 10 });
   });
 
+  it("walks out to the corner, lights the lamp and comes home", () => {
+    const walk = WORLDS_BY_ID.walk;
+    let layers = walk.layers(0, [], 0);
+    expect(layers[0]).toMatchObject({ kind: "walk", from: { door: 0 }, to: { door: 0.4, out: 0 } });
+    layers = walk.layers(1, layers, 10);
+    expect(layers[0]).toMatchObject({ from: { door: 0.4 }, to: { out: 1, lamp: 1, back: 1 }, start: 10 });
+  });
+
   it("thins the rain as the steps go on", () => {
     const drops = (w: number) => WORLDS_BY_ID.rain.layers(w, [], 0).find((l) => l.kind === "rain");
     expect(drops(1)?.count).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 import type { Pose } from "./bamboo";
 import type { Call } from "./call";
 import type { Move } from "./motion";
+import type { Walk } from "./walk";
 import type { Season, TimeOfDay } from "./time";
 
 /** Coordinates are fractions of the painting: 0..1 on both axes. */
@@ -30,7 +31,9 @@ export type Layer =
   /** Bamboo in ink on a 16:9 painting, moving from one pose to the next and swaying with the breath. */
   | ({ kind: "bamboo" } & Move<Pose>)
   /** Two ink houses joined by a wire: windows light up, and lights run along the wire between them. */
-  | ({ kind: "call" } & Move<Call>);
+  | ({ kind: "call" } & Move<Call>)
+  /** A street from your door to a corner lamp: footprints go out along the path and come back. */
+  | ({ kind: "walk" } & Move<Walk>);
 
 export interface Flake {
   x: number;

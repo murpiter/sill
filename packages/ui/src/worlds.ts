@@ -1,5 +1,5 @@
 import type { WorldId } from "@sill/core";
-import { DARK, REST, season, shownAt, type Call, type Layer, type Pose } from "@sill/scenes";
+import { DARK, INDOORS, REST, season, shownAt, type Call, type Layer, type Pose, type Walk } from "@sill/scenes";
 import ricePaper from "./art/rice-paper.jpg";
 import sillRain from "./art/sill-rain.jpg";
 import sillTea from "./art/sill-tea.jpg";
@@ -124,6 +124,25 @@ const callEvenings: readonly Call[] = [
 /** Your window lights first, then lights run along the wire to theirs and back. */
 const callLayers = moving("call", DARK, callEvenings);
 
+const walkSteps = [
+  { title: "Shoes on", text: "Shoes, and a jacket if it’s cold. Leave the phone at home, or in a pocket on silent." },
+  { title: "Out the door", text: "Close the door behind you. Three slow breaths of outside air." },
+  { title: "Three things", text: "On the way, find something you can see, something you can hear, and something you can smell." },
+  { title: "At the corner", text: "Stop at the corner. Look as far as the street lets you. There’s nothing to do here." },
+  { title: "The way back", text: "Walk back a little slower than you came." },
+] as const;
+
+const walkStages: readonly Walk[] = [
+  { ...INDOORS, door: 0.4 },
+  { ...INDOORS, door: 1, out: 0.2 },
+  { ...INDOORS, door: 1, out: 0.7 },
+  { ...INDOORS, door: 1, out: 1, lamp: 1, birds: 0.4 },
+  { door: 1, out: 1, lamp: 1, back: 1, birds: 1 },
+];
+
+/** Footprints go out to the corner, the lamp comes on, and they come home again. */
+const walkLayers = moving("walk", INDOORS, walkStages);
+
 export const WORLDS_BY_ID: Record<WorldId, World> = {
   "warm-apple": {
     id: "warm-apple",
@@ -175,5 +194,15 @@ export const WORLDS_BY_ID: Record<WorldId, World> = {
     steps: callSteps,
     painting: { image: ricePaper, alt: "Two small ink houses joined by a wire, their windows lighting up one by one", focus: 0.85 },
     layers: callLayers,
+  },
+  walk: {
+    id: "walk",
+    title: "A walk to the corner",
+    takes: "about 10 minutes, outside",
+    seal: "radial-gradient(circle at 40% 35%, #c9a98a, #5a4636)",
+    keepsake: "A leaf from the corner now rests on your sill.",
+    steps: walkSteps,
+    painting: { image: ricePaper, alt: "A street in ink from an open door to a corner lamp, with footprints along the path", focus: 0.85 },
+    layers: walkLayers,
   },
 };
